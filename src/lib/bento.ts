@@ -53,7 +53,7 @@ export interface Block<P> {
 export type Segment<P> =
   | { kind: 'bento'; blocks: Block<P>[] }
   /** `more` carries the band on with photos from the rest of the page, so a lap of it is a long one. */
-  | { kind: 'band'; blocks: Block<P>[]; more: Block<P>[] };
+  | { kind: 'band'; blocks: Block<P>[]; more: () => Block<P>[] };
 
 // ---------- Seeding ----------
 
@@ -242,9 +242,14 @@ const BORROW = 60;
  * minutes rather than seconds and no two bands are the same film.
  */
 function bandOf<P extends Sized>(own: P[], all: P[]): Segment<P> {
-  const mine = new Set(own.map((p) => p.id));
-  const others = shuffled(all.filter((p) => !mine.has(p.id)), own[0].id).slice(0, BORROW);
-  return { kind: 'band', blocks: band(own), more: band(others) };
+  let more: Block<P>[] | undefined;
+  // Worked out only when asked for, and once. Going through every photo for every band is a
+  // lot of work on a page with hundreds of bands, nearly all of them out of sight.
+  const borrow = () => {
+    const mine = new Set(own.map((p) => p.id));
+    return band(shuffled(all.filter((p) => !mine.has(p.id)), own[0].id).slice(0, BORROW));
+  };
+  return { kind: 'band', blocks: band(own), more: () => (more ??= borrow()) };
 }
 
 /**

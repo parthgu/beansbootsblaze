@@ -86,6 +86,8 @@ say), your machine reads and writes the real store.
 | `src/app/` | The routes: home, `/photos`, one page per dog, and `/family` for adding photos. |
 | `src/components/` | What those pages are made of. |
 | `src/lib/photo-store.ts` | Where photos are kept, and how one is resized and published. |
+| `src/lib/photo-index.ts` | The one file that lists every photo, and how it is kept right. |
+| `src/lib/near.ts` | How a long page builds only the part of itself near the screen. |
 | `src/lib/family.ts`, `src/lib/google.ts` | Who counts as family, and signing in with Google. |
 | `src/lib/shrink.ts` | What happens to a photo in the browser before it is sent. |
 | `scripts/portraits.mjs` | Draws the dog portraits to image files. |
@@ -130,6 +132,14 @@ and a `mind`:
   heading has painted. No other page downloads any 3D code.
 - Photos and portraits are named after their contents and cached for a year.
   Change a picture and its address changes with it.
+- A long page only builds what is near the screen. Everything further off
+  keeps its place and its size but stays empty until it is scrolled to, so a
+  page of thousands of photos costs about what a page of fifty does. The
+  sideways bands only drift while they can be seen.
+- The home page is sent the newest few photos, not the whole collection. The
+  photos for "On this day" are asked for by date.
+- The list of photos is read from one index file kept beside them, not from
+  one small file for each photo.
 - Fonts are served from the site itself, not from Google.
 
 ## Built with

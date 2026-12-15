@@ -10,13 +10,28 @@ import { Viewer, beside } from './PhotoWall';
  * The washing line on the home page. The page is built ahead of time, so it starts
  * with the newest photos; once it is open it checks today's date and, if there are
  * photos from this day in other years, hangs those out instead.
+ *
+ * `photos` is only the newest few and `count` is how many there are altogether. The photos
+ * from this day are asked for by date, so the page never carries the whole collection.
  */
-export function Latest({ photos }: { photos: Photo[] }) {
+export function Latest({ photos, count }: { photos: Photo[]; count: number }) {
   const [memories, setMemories] = useState<Photo[]>([]);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => setMemories(onThisDay(photos)), [photos]);
+  useEffect(() => {
+    const now = new Date();
+    const day = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let wanted = true;
+    fetch(`/photos/on/${day}`)
+      .then((response) => (response.ok ? (response.json() as Promise<Photo[]>) : []))
+      .then((taken) => wanted && setMemories(onThisDay(taken, now)))
+      // No memories today, then: the newest photos stay up.
+      .catch(() => {});
+    return () => {
+      wanted = false;
+    };
+  }, []);
 
-  const strip = memories.length ? memories : photos.slice(0, 8);
+  const strip = memories.length ? memories : photos;
   if (!strip.length) return null;
   const index = open ? strip.findIndex((p) => p.id === open) : -1;
 
@@ -25,7 +40,7 @@ export function Latest({ photos }: { photos: Photo[] }) {
       <h2>{memories.length ? 'On this day.' : 'Fresh off the camera roll.'}</h2>
       <Clothesline photos={strip} onOpen={setOpen} />
       <Link href="/photos" className="button">
-        See all {photos.length} photos
+        See all {count} photos
       </Link>
       {index >= 0 && (
         <Viewer

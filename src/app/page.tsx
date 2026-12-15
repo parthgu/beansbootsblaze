@@ -5,7 +5,12 @@ import { Latest } from '../components/Latest';
 import { DOGS } from '../data/dogs';
 import { getPhotos } from '../lib/photo-store';
 
+/** How many of the newest photos hang on the washing line. */
+const NEWEST = 8;
+
 export default async function HomePage() {
+  const photos = await getPhotos();
+
   return (
     <>
       <Hero />
@@ -31,7 +36,7 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      <Latest photos={await getPhotos()} />
+      <Latest photos={photos.slice(0, NEWEST)} count={photos.length} />
     </>
   );
 }
