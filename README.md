@@ -12,9 +12,11 @@ doorbell to ruin everything. The three buttons on the lawn do the last three
 for you. The rest of the site is their photos, sortable by who is in them and
 when they were taken, plus a page for each dog dressed up as its name.
 
-The newest photos hang on a washing line that swings when you pull it along,
-with a peg in the colour of each dog in the picture. Only the park makes any
-noise; the speaker button on its lawn turns that off.
+The title above the park is a xylophone: run the pointer along it and each
+letter hops and plays its note. The newest photos hang on a washing line that
+swings when you pull it along, with a peg in the colour of each dog in the
+picture. Only the park and the title make any noise; the speaker button on the
+lawn turns that off.
 
 ## Running it
 

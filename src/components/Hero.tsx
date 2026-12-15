@@ -12,8 +12,9 @@ const Yard = dynamic(() => import('./Yard').then((m) => m.Yard), { ssr: false })
 
 /**
  * The title, one piece at a time. `at` is where the middle of each piece falls along the
- * line, from -1 at the left end to 1 at the right: it is what bends the title into an arch.
- * The numbers are the letter widths of the display font, measured once.
+ * line, from -1 at the left end to 1 at the right: it is what bends the title into an arch
+ * (and, played as a xylophone, what makes the middle letters the high notes). The numbers
+ * are the letter widths of the display font, measured once.
  */
 type Piece = { ch: string; at: number } | { mark: 'beans' | 'boots' | 'blaze'; ch: string; at: number };
 const LINES: Piece[][] = [
@@ -82,7 +83,8 @@ export function Hero() {
   }, []);
 
   /**
-   * The title is a toy too: run the pointer along it and each letter hops. It sits behind the park's canvas so the trees can slide over it, which means it
+   * The title is a toy too: run the pointer along it and each letter hops and plays its
+   * note. It sits behind the park's canvas so the trees can slide over it, which means it
    * never sees the pointer itself; the park passes on whatever lands on open sky.
    */
   const touchSky = useCallback((x: number, y: number, pressed: boolean) => {
@@ -100,6 +102,7 @@ export function Hero() {
     }
     if (hit === last.current && !pressed) return;
     last.current = hit;
+    sfx.note((+(hit.dataset.at ?? 0) + 1) / 2);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     hit.firstElementChild?.animate(HOP, { duration: pressed ? 620 : 480, easing: 'ease-out' });
   }, []);
@@ -123,6 +126,7 @@ export function Hero() {
                   <span
                     key={i}
                     className={`wm-piece${mark ? ` is-mark is-${mark}` : ''}`}
+                    data-at={piece.at}
                     style={{ '--at': piece.at, '--i': i } as React.CSSProperties}
                   >
                     <span>{mark === 'beans' ? <Glyph id="beans" /> : mark === 'blaze' ? <Glyph id="blaze" /> : piece.ch}</span>
@@ -157,7 +161,7 @@ export function Hero() {
           </svg>
           <span>Hydrant</span>
         </button>
-        {/* The park is the only thing on the site that makes a noise, so the switch lives here. */}
+        {/* Only the park and the title make any noise, so the switch lives here with them. */}
         <button
           type="button"
           className="remote-sound"

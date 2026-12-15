@@ -1,13 +1,17 @@
 /**
- * The sound engine for the park, which is the only part of the site that makes any noise.
+ * The sound engine for the home page's park and title, the only parts of the site that
+ * make any noise.
  *
  * This is the small half that the page itself needs: the one AudioContext, the sound
- * switch (the button on the lawn reads and sets it), and the building blocks the park's
- * sounds are synthesised from. The sounds themselves are in play/audio.ts, which only
+ * switch (the button on the lawn reads and sets it), the notes the title plays, and the
+ * building blocks the park's sounds are synthesised from. The sounds themselves are in play/audio.ts, which only
  * loads along with the park.
  */
 
 const MUTE_KEY = 'bbb:muted';
+
+/** The title is a toy xylophone: one bar per letter, low at the ends and high in the middle. */
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
 class Sfx {
   ctx: AudioContext | null = null;
@@ -75,6 +79,21 @@ class Sfx {
   now(): number | null {
     if (!this.ctx || !this.master || this.muted || this.ctx.state !== 'running') return null;
     return this.ctx.currentTime;
+  }
+
+  // ---- The title ---------------------------------------------------------------
+
+  /** One bar of the xylophone. `at` runs 0..1 along the title. */
+  note(at: number) {
+    const t = this.now();
+    if (t === null) return;
+    // Up to the middle of the arch and back down again, like the letters themselves.
+    const climb = 1 - Math.abs(at * 2 - 1);
+    const step = SCALE[Math.round(climb * (SCALE.length - 1))];
+    const f = 392 * 2 ** (step / 12);
+    this.tone('sine', [[0, f]], 0.5, 0.22, t);
+    this.tone('sine', [[0, f * 4]], 0.14, 0.05, t);
+    this.tone('triangle', [[0, f * 2]], 0.2, 0.03, t);
   }
 
   // ---- Building blocks for the park's sounds -------------------------------
