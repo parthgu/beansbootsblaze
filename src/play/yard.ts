@@ -86,27 +86,22 @@ function bush(variant: number): THREE.Mesh {
   return voxelMesh(g, { origin: [4.5, 0, 2.5], size: 2, jitter: 0.04, seed: variant });
 }
 
-const hillMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
+const HILL_SHAPE = new THREE.SphereGeometry(1, 96, 24, 0, Math.PI * 2, 0, Math.PI / 2);
 
-/** A rounded hill made of big blocks, for the far distance. */
-function hill(rx: number, ry: number, rz: number, color: number, size = 7): THREE.Mesh {
-  const nx = Math.ceil((rx * 2) / size);
-  const ny = Math.ceil(ry / size);
-  const nz = Math.ceil((rz * 2) / size);
-  const g = new VoxelGrid(nx, ny, nz);
-  for (let z = 0; z < nz; z++)
-    for (let y = 0; y < ny; y++)
-      for (let x = 0; x < nx; x++) {
-        const dx = ((x + 0.5) * size - rx) / rx;
-        const dy = ((y + 0.5) * size) / ry;
-        const dz = ((z + 0.5) * size - rz) / rz;
-        if (dx * dx + dy * dy + dz * dz <= 1) g.set(x, y, z, color);
-      }
-  const mesh = voxelMesh(g, { origin: [nx / 2, ny, nz / 2], size, jitter: 0.008, ao: false });
-  // Unlit, so each hill is one soft shape rather than a staircase of shaded steps.
-  mesh.material = hillMaterial;
-  mesh.castShadow = false;
-  return mesh;
+/**
+ * A rounded hill for the far distance: the top half of a squashed ball, in one flat colour.
+ * Everything near is made of blocks, but these are left smooth on purpose. They are the top
+ * edge of the scene, and that edge slides over the page heading as you scroll; a staircase
+ * of blocks cutting through the letters looked rough.
+ */
+function hill(rx: number, ry: number, rz: number, color: number): THREE.Object3D {
+  const mesh = new THREE.Mesh(HILL_SHAPE, new THREE.MeshBasicMaterial({ color }));
+  // The dome's base sits `ry` below wherever the mesh is placed, so its top is at the mesh's position.
+  const dome = new THREE.Group();
+  mesh.scale.set(rx, ry, rz);
+  mesh.position.y = -ry;
+  dome.add(mesh);
+  return dome;
 }
 
 export function buildYard(): Yard {
