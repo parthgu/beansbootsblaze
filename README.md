@@ -40,6 +40,10 @@ is redrawn in the browser before it is sent: only the picture and the date it
 was taken leave the device. The server then re-encodes it at three sizes (so
 phones get small files) with all metadata removed.
 
+iPhone `.heic` files are converted in the browser when it cannot open them
+itself. A ProRAW `.dng` holds sensor data no browser can open, so the page
+uses the ready-made picture the camera stores inside it.
+
 The photos are kept in a [Vercel Blob](https://vercel.com/docs/vercel-blob)
 store, not in this repo. A new photo is on the site a few seconds after it is
 sent; the gallery pages are still built once and rebuilt only when a photo is
