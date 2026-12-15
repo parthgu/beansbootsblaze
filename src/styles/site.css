@@ -973,128 +973,169 @@ main {
   text-shadow: 0 0.06em 0 var(--butter-deep);
 }
 
-.chips {
+/* ---------- Photos page: who, when, and a lucky dip ----------
+   Three controls that each look like what they are. The dogs share one bar, because
+   they are one question. Filter is a quiet see-through button that opens the rest.
+   Fetch is the only solid blue one, because it is the only one that does something. */
+
+.tools {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.65rem;
-  margin: 2.4rem 0 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 2.4rem 0 1.25rem;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 3.1rem;
-  padding: 0 1.25rem;
-  border: 0;
-  border-radius: 999px;
+/* A bar: one cream tray with a few choices on it. Any number of them can be on at once. */
+.bar {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.35rem;
+  border-radius: 1.75rem;
   background: var(--cream);
+}
+.bar button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 1.4rem;
+  background: none;
   color: var(--ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, scale 0.25s var(--spring);
+}
+.bar button:hover {
+  background: var(--butter-soft);
+}
+.bar button:active {
+  scale: 0.94;
+}
+.bar button[aria-pressed='true'] {
+  background: var(--blue);
+  color: var(--cream);
+}
+
+.bar.is-who {
+  box-shadow: 0 0.3rem 0 rgb(37 46 122 / 0.16);
+}
+.bar.is-who button {
   font-weight: 800;
   font-size: 1.1rem;
-  box-shadow: 0 0.3rem 0 rgb(37 46 122 / 0.16);
-  transition: background-color 0.15s, color 0.15s, translate 0.12s, box-shadow 0.12s, scale 0.3s var(--spring);
 }
-.chip .glyph {
+.bar.is-who .glyph {
   font-size: 1.3rem;
-  transition: rotate 0.35s var(--spring), scale 0.35s var(--spring);
 }
-.chip:hover {
-  scale: 1.05;
-}
-.chip:hover .glyph {
-  rotate: -16deg;
-  scale: 1.15;
-}
-.chip:active {
-  translate: 0 0.3rem;
-  box-shadow: 0 0 0 rgb(37 46 122 / 0.16);
-}
-.chip[aria-pressed='true'] {
-  background: var(--blue);
-  color: var(--cream);
-  box-shadow: 0 0.3rem 0 var(--blue-deep);
-}
-/* A picked dog's chip turns that dog's colour, and its mark turns white to stay readable. */
-.chip.is-dog[aria-pressed='true'] {
+/* A picked dog turns its own colour, and its mark turns white to stay readable. */
+.bar.is-who button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--ink);
-  box-shadow: 0 0.3rem 0 color-mix(in srgb, var(--accent), var(--ink) 30%);
 }
-.chip.is-dog[aria-pressed='true'] .glyph {
+.bar.is-who button[aria-pressed='true'] .glyph {
   color: var(--white);
 }
-/* A tennis ball. */
-.chip.is-fetch {
-  margin-left: 0.6rem;
-  padding-left: 0.6rem;
-  background: var(--blue);
-  color: var(--cream);
-  box-shadow: 0 0.3rem 0 var(--blue-deep);
-}
-.chip.is-fetch:active {
-  box-shadow: 0 0 0 var(--blue-deep);
-}
-.chip.is-fetch svg {
-  width: 2rem;
-  fill: #dff04a;
-  stroke: var(--white);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  transition: rotate 0.6s var(--spring-soft);
-}
-.chip.is-fetch circle {
-  stroke: none;
-}
-.chip.is-fetch:hover svg {
-  rotate: 200deg;
-}
-.chip:disabled {
-  opacity: 0.5;
+
+.tool-filter,
+.tool-fetch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.45rem;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, translate 0.12s, box-shadow 0.12s, scale 0.3s var(--spring);
 }
 
-/* The Filter button, and the count on it when something is switched on. */
-.chip.is-filter svg {
-  width: 1.25rem;
-  fill: var(--cream);
+.tool-filter {
+  padding: 0 1.3rem 0 1.1rem;
+  background: rgb(255 255 255 / 0.42);
+  color: var(--ink);
+}
+.tool-filter svg {
+  width: 1.3rem;
+  fill: #d3ecff;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
 }
-.chip.is-filter[aria-expanded='true'] {
-  background: var(--blue);
+.tool-filter:hover {
+  background: rgb(255 255 255 / 0.7);
+}
+.tool-filter:active {
+  scale: 0.95;
+}
+.tool-filter[aria-expanded='true'] {
+  background: var(--ink);
   color: var(--cream);
-  box-shadow: 0 0.3rem 0 var(--blue-deep);
 }
-.chip.is-filter[aria-expanded='true'] svg {
-  fill: var(--blue);
+.tool-filter[aria-expanded='true'] svg {
+  fill: var(--ink);
 }
-.chip-count {
+/* How many filters are on, for when the panel is shut. */
+.tool-count {
   display: grid;
   place-items: center;
   min-width: 1.6rem;
   height: 1.6rem;
   padding: 0 0.35rem;
-  margin-right: -0.5rem;
+  margin-right: -0.45rem;
   border-radius: 999px;
   background: var(--butter);
   color: var(--ink);
   font-size: 0.95rem;
 }
 
-.photos-page .chips {
-  margin-bottom: 1.25rem;
+/* With a tennis ball on it. */
+.tool-fetch {
+  padding: 0 1.4rem 0 0.65rem;
+  background: var(--blue);
+  color: var(--cream);
+  box-shadow: 0 0.3rem 0 var(--blue-deep);
+}
+.tool-fetch svg {
+  width: 2.1rem;
+  fill: #dff04a;
+  stroke: var(--white);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition: rotate 0.6s var(--spring-soft);
+}
+.tool-fetch circle {
+  stroke: none;
+}
+.tool-fetch:hover {
+  scale: 1.04;
+}
+.tool-fetch:hover svg {
+  rotate: 200deg;
+}
+.tool-fetch:active {
+  translate: 0 0.3rem;
+  box-shadow: 0 0 0 var(--blue-deep);
+}
+.tool-fetch:disabled {
+  opacity: 0.5;
 }
 
+/* The filter panel: one labelled row per question, every row the same width. */
 .filters {
   display: grid;
-  gap: 1rem;
-  max-width: 48rem;
+  gap: 0.6rem;
+  max-width: 39rem;
   margin: 0 auto 1.25rem;
-  padding: 1.4rem 1.5rem;
-  background: rgb(255 255 255 / 0.6);
-  border-radius: calc(var(--radius) + 0.25rem);
+  padding: 0.9rem;
+  background: rgb(255 255 255 / 0.42);
+  border-radius: 2.2rem;
   animation: filters-in 0.4s var(--spring-soft);
 }
 @keyframes filters-in {
@@ -1103,43 +1144,28 @@ main {
 .filters[hidden] {
   display: none;
 }
-.filter-group {
+.filter-row {
   display: grid;
-  grid-template-columns: 7rem 1fr;
-  align-items: start;
-  gap: 0.5rem 0.75rem;
+  grid-template-columns: 7.5rem 1fr;
+  align-items: center;
 }
-.filter-group h2 {
+.filter-row h2 {
+  padding-left: 0.85rem;
   font-family: var(--body);
   font-size: 1.05rem;
   font-weight: 800;
+  line-height: 1.2;
   color: var(--ink);
-  line-height: 2.75rem;
 }
-.filter-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+/* Equal shares of the row, however many choices there are; a long list wraps inside its tray. */
+.filter-row .bar {
+  display: grid;
+  grid-template-columns: repeat(min(var(--n), 4), minmax(0, 1fr));
 }
-.chip.is-small {
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  font-size: 1rem;
-  font-weight: 700;
+.filter-row .bar button {
+  padding: 0 0.4rem;
 }
-.filter-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding-top: 1rem;
-  border-top: 3px dotted rgb(37 46 122 / 0.22);
-}
-.chip.is-done {
-  background: var(--blue);
-  color: var(--cream);
-  box-shadow: 0 0.3rem 0 var(--blue-deep);
-}
+
 .text-button {
   min-height: 2.75rem;
   padding: 0 0.4rem;
@@ -1152,10 +1178,6 @@ main {
   text-decoration-thickness: 0.12em;
   text-underline-offset: 0.22em;
   border-radius: 8px;
-}
-.text-button:disabled {
-  opacity: 0.4;
-  text-decoration: none;
 }
 
 .tally {
@@ -1301,18 +1323,30 @@ body:has(.photos-page) main {
   .tile .who .glyph {
     font-size: 0.85rem;
   }
-  .chip.is-fetch {
-    margin-left: 0;
+  .tools {
+    gap: 0.6rem;
   }
-  .filters {
-    padding: 1rem;
+  /* The dogs take the whole first line; Filter and Fetch share the second. */
+  .bar.is-who {
+    flex: 1 0 100%;
   }
-  .filter-group {
+  .bar.is-who button {
+    padding: 0 0.5rem;
+  }
+  .filter-row {
     grid-template-columns: 1fr;
-    gap: 0.1rem;
+    gap: 0.3rem;
   }
-  .filter-group h2 {
-    line-height: 1.9rem;
+  .filter-row h2 {
+    padding-top: 0.3rem;
+  }
+  .filter-row .bar {
+    grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr));
+  }
+  /* Three short choices (the years) still fit side by side. */
+  .filter-row .bar[style*='--n: 3'],
+  .filter-row .bar[style*='--n:3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

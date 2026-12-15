@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Glyph } from './Glyph';
 import { Viewer, Who } from './PhotoWall';
 import { DOGS, type DogId } from '../data/dogs';
-import { PHOTOS, alt, monthName, season, src, srcSet, year, type Photo } from '../data/photos';
+import { PHOTOS, alt, season, src, srcSet, year, type Photo } from '../data/photos';
 import { inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
 
 // ---------- The finer filters, all read off the date each photo was taken ----------
@@ -15,12 +15,11 @@ function timeOfDay(p: Photo): string | null {
   return hour < 5 ? 'Night' : hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : hour < 21 ? 'Evening' : 'Night';
 }
 
-const MONTH_ORDER = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
+// Three questions about when, and one about where. Each is one row in the filter panel:
+// a single bar with a handful of choices on it, not a heap of loose buttons.
 const FACETS = [
   { key: 'year', label: 'Year', of: year, order: null },
   { key: 'season', label: 'Season', of: season, order: ['Spring', 'Summer', 'Autumn', 'Winter'] },
-  { key: 'month', label: 'Month', of: monthName, order: MONTH_ORDER },
   { key: 'time', label: 'Time of day', of: timeOfDay, order: ['Morning', 'Afternoon', 'Evening', 'Night'] },
   { key: 'place', label: 'Place', of: (p: Photo) => p.place, order: null },
 ] as const;
@@ -28,7 +27,7 @@ const FACETS = [
 type FacetKey = (typeof FACETS)[number]['key'];
 type Picked = Record<FacetKey, string[]>;
 
-const NOTHING: Picked = { year: [], season: [], month: [], time: [], place: [] };
+const NOTHING: Picked = { year: [], season: [], time: [], place: [] };
 
 /** Only the values some photo actually has. A group with none is left out altogether. */
 const GROUPS = FACETS.map((facet) => {
@@ -117,43 +116,47 @@ export function Photos() {
         <h1>Every photo.</h1>
       </header>
 
-      <div className="chips" role="group" aria-label="Who is in the photo">
-        {DOGS.map((dog) => (
+      <div className="tools">
+        {/* Who: one bar with the three dogs on it. */}
+        <div className="bar is-who" role="group" aria-label="Who is in the photo">
+          {DOGS.map((dog) => (
+            <button
+              key={dog.id}
+              type="button"
+              aria-pressed={who.includes(dog.id)}
+              style={{ '--accent': dog.accent } as React.CSSProperties}
+              onClick={() => toggleDog(dog.id)}
+            >
+              <Glyph id={dog.id} />
+              {dog.name}
+            </button>
+          ))}
+        </div>
+        {/* When and where: tucked away until asked for. */}
+        {GROUPS.length > 0 && (
           <button
-            key={dog.id}
+            ref={filterButton}
             type="button"
-            className="chip is-dog"
-            aria-pressed={who.includes(dog.id)}
-            style={{ '--accent': dog.accent } as React.CSSProperties}
-            onClick={() => toggleDog(dog.id)}
+            className="tool-filter"
+            aria-expanded={filtering}
+            aria-controls={panelId}
+            onClick={() => setFiltering((now) => !now)}
           >
-            <Glyph id={dog.id} />
-            {dog.name}
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3 6h14M3 14h14" />
+              <circle cx="7.5" cy="6" r="2.4" />
+              <circle cx="12.5" cy="14" r="2.4" />
+            </svg>
+            Filter
+            {active > 0 && (
+              <span className="tool-count">
+                {active}
+                <span className="sr-only"> on</span>
+              </span>
+            )}
           </button>
-        ))}
-        <button
-          ref={filterButton}
-          type="button"
-          className="chip is-filter"
-          aria-expanded={filtering}
-          aria-controls={panelId}
-          data-active={active > 0}
-          onClick={() => setFiltering((now) => !now)}
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M3 6h14M3 14h14" />
-            <circle cx="7.5" cy="6" r="2.4" />
-            <circle cx="12.5" cy="14" r="2.4" />
-          </svg>
-          Filter
-          {active > 0 && (
-            <span className="chip-count">
-              {active}
-              <span className="sr-only"> on</span>
-            </span>
-          )}
-        </button>
-        <button type="button" className="chip is-fetch" onClick={fetchOne} disabled={!shown.length}>
+        )}
+        <button type="button" className="tool-fetch" onClick={fetchOne} disabled={!shown.length}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <path d="M4.6 5.6c3.6 2.6 4.6 8.6 1 13.4M19.4 5.6c-3.6 2.6-4.6 8.6-1 13.4" />
@@ -164,38 +167,17 @@ export function Photos() {
 
       <div id={panelId} className="filters" hidden={!filtering}>
         {GROUPS.map((group) => (
-          <div key={group.key} className="filter-group" role="group" aria-labelledby={`${panelId}-${group.key}`}>
+          <div key={group.key} className="filter-row" role="group" aria-labelledby={`${panelId}-${group.key}`}>
             <h2 id={`${panelId}-${group.key}`}>{group.label}</h2>
-            <div className="filter-values">
+            <div className="bar" style={{ '--n': group.values.length } as React.CSSProperties}>
               {group.values.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="chip is-small"
-                  aria-pressed={picked[group.key].includes(value)}
-                  onClick={() => toggle(group.key, value)}
-                >
+                <button key={value} type="button" aria-pressed={picked[group.key].includes(value)} onClick={() => toggle(group.key, value)}>
                   {value}
                 </button>
               ))}
             </div>
           </div>
         ))}
-        <div className="filter-foot">
-          <button type="button" className="text-button" onClick={() => setPicked(NOTHING)} disabled={!active}>
-            Clear filters
-          </button>
-          <button
-            type="button"
-            className="chip is-done"
-            onClick={() => {
-              setFiltering(false);
-              filterButton.current?.focus();
-            }}
-          >
-            Show {shown.length} {shown.length === 1 ? 'photo' : 'photos'}
-          </button>
-        </div>
       </div>
 
       {/* Only worth saying once something has been picked; otherwise it is all of them. */}
@@ -203,9 +185,9 @@ export function Photos() {
         <span>
           {shown.length} {shown.length === 1 ? 'photo' : 'photos'}
         </span>
-        {active > 0 && (
-          <button type="button" className="text-button" onClick={() => setPicked(NOTHING)}>
-            Clear {active === 1 ? 'filter' : `${active} filters`}
+        {(who.length > 0 || active > 0) && (
+          <button type="button" className="text-button" onClick={showEverything}>
+            Show all
           </button>
         )}
       </p>
@@ -213,7 +195,7 @@ export function Photos() {
       {shown.length === 0 ? (
         <div className="empty">
           <p>No photos like that yet. Somebody should take one.</p>
-          <button type="button" className="chip" onClick={showEverything}>
+          <button type="button" className="button" onClick={showEverything}>
             Show every photo
           </button>
         </div>
