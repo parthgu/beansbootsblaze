@@ -7,6 +7,8 @@ body:has(.dog-page.is-blaze) { background: var(--blaze); }
 
 main {
   min-height: 70vh;
+  /* Clear of the collar, which is fixed to the top of the window. */
+  padding-top: calc(var(--collar) + env(safe-area-inset-top));
   /* A few things run to the edges of the window (the washing lines, the band of photos);
      this stops them ever widening the page. */
   overflow-x: clip;
@@ -16,7 +18,6 @@ main {
 
 /* Anything you can press is a block of colour (--face) standing on a darker underside
    (--lip). It hops when the pointer is over it and squashes flat when pressed. */
-.nav a,
 .button,
 .chip,
 .yard-sound,
@@ -28,7 +29,6 @@ main {
   transition: translate 0.18s var(--bounce), box-shadow 0.18s var(--bounce), background-color 0.15s;
 }
 @media (hover: hover) {
-  .nav a:hover,
   .button:hover,
   .chip:hover:not(:disabled),
   .yard-sound:hover,
@@ -37,7 +37,6 @@ main {
     box-shadow: 0 calc(var(--rise) + 0.15rem) 0 var(--lip);
   }
 }
-.nav a:active,
 .button:active,
 .chip:active:not(:disabled),
 .yard-sound:active,
@@ -47,76 +46,137 @@ main {
   transition-duration: 0.06s;
 }
 
-/* ---------- Navigation ---------- */
+/* ---------- The header: a collar ---------- */
 
-.nav {
+/* A yellow strap across the top of every page, stitched along both edges, with the way
+   home hanging from it as a name tag. It stays put while the page scrolls under it. */
+.collar {
   position: fixed;
   z-index: 20;
-  top: max(0.8rem, env(safe-area-inset-top));
-  left: 0;
-  right: 0;
+  inset: 0 0 auto;
   display: flex;
-  justify-content: center;
-  /* Only the buttons themselves take clicks, so the park stays playable either side of them. */
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--collar) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--gutter) 0;
+  background: var(--sun);
+  box-shadow: 0 0.3rem 0 var(--sun-deep);
+}
+/* The stitching. */
+.collar::before {
+  content: '';
+  position: absolute;
+  inset: calc(0.35rem + env(safe-area-inset-top)) 0 0.35rem;
+  border-block: 2px dashed rgb(28 49 104 / 0.22);
   pointer-events: none;
 }
-.nav nav {
-  display: flex;
-  gap: 0.4rem;
-  pointer-events: auto;
-}
 
-.nav a {
-  --face: var(--white);
-  --lip: var(--white-deep);
+/* The tag: a white disc on a ring, hanging below the strap. */
+.collar-tag {
+  position: relative;
+  align-self: flex-start;
   display: grid;
   place-items: center;
-  min-height: 2.75rem;
-  padding: 0 1.05rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-top: calc(var(--collar) - 1.1rem);
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0.3rem 0 var(--white-deep);
+  color: var(--navy);
+  transform-origin: 50% -0.5rem;
+  transition: rotate 0.5s var(--bounce);
+}
+.collar-tag::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 0.35rem);
+  width: 0.8rem;
+  height: 1.05rem;
+  margin-left: -0.4rem;
+  border: 0.2rem solid var(--white-deep);
+  border-radius: 999px;
+}
+.collar-tag svg {
+  width: 1.6rem;
+  fill: currentColor;
+}
+.collar-tag:focus-visible {
+  border-radius: 50%;
+}
+@media (hover: hover) {
+  .collar-tag:hover {
+    rotate: -10deg;
+  }
+}
+
+.collar nav {
+  position: relative;
+  display: flex;
+  gap: 0.15rem;
+  margin-right: -0.5rem;
+}
+.collar nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
   border-radius: 999px;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   color: var(--navy);
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 0.15s;
 }
-.nav .nav-home {
-  width: 2.75rem;
-  padding: 0;
+/* Each dog's link carries a dot in its colour. */
+.collar nav i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--white);
 }
-.nav .nav-home svg {
-  width: 1.4rem;
-  fill: currentColor;
+.collar nav a:focus-visible {
+  border-radius: 999px;
+  outline-offset: 1px;
 }
-.nav .nav-photos {
-  --face: var(--sun);
-  --lip: var(--sun-deep);
+@media (hover: hover) {
+  .collar nav a:hover {
+    background: rgb(255 255 255 / 0.6);
+  }
 }
-/* The page you are on is the button that is already pushed in. */
-.nav a[aria-current='page'] {
+.collar nav a[aria-current='page'] {
   background: var(--navy);
   color: var(--white);
-  translate: 0 var(--rise);
-  box-shadow: 0 0 0 var(--lip);
 }
 
-@media (max-width: 430px) {
-  .nav nav {
-    gap: 0.3rem;
+@media (max-width: 480px) {
+  .collar nav {
+    gap: 0;
+    margin-right: -0.35rem;
   }
-  .nav a {
-    padding: 0 0.75rem;
-    font-size: 0.95rem;
+  .collar nav a {
+    gap: 0.3rem;
+    padding: 0 0.5rem;
+    min-height: 2.5rem;
+    font-size: 1rem;
+  }
+  .collar nav i {
+    width: 0.55rem;
+    height: 0.55rem;
+  }
+  .collar-tag {
+    width: 2.9rem;
+    height: 2.9rem;
   }
 }
 @media (max-width: 350px) {
-  .nav nav {
-    gap: 0.2rem;
-  }
-  .nav a {
-    padding: 0 0.55rem;
-    font-size: 0.9rem;
+  .collar nav a {
+    padding: 0 0.38rem;
+    font-size: 0.92rem;
   }
 }
 
@@ -148,8 +208,8 @@ main {
 
 .hero {
   position: relative;
-  height: 100svh;
-  min-height: 600px;
+  height: calc(100svh - var(--collar) - env(safe-area-inset-top));
+  min-height: 560px;
   max-height: 1300px;
   overflow: hidden;
   clip-path: inset(0);
@@ -207,8 +267,8 @@ main {
 .hero-copy {
   position: fixed;
   z-index: 1;
-  inset: 0 0 auto;
-  padding: clamp(4.6rem, 3.6rem + 4vh, 6.5rem) var(--gutter) 0;
+  inset: calc(var(--collar) + env(safe-area-inset-top)) 0 auto;
+  padding: clamp(2rem, 1.4rem + 3vh, 3.5rem) var(--gutter) 0;
   text-align: center;
   pointer-events: none;
   /* So the heading can be sized from the room it actually has (100cqw). */
@@ -247,7 +307,7 @@ main {
   position: absolute;
   z-index: 3;
   right: 1rem;
-  bottom: calc(4rem + env(safe-area-inset-bottom));
+  bottom: calc(5rem + env(safe-area-inset-bottom));
   width: 2.75rem;
   height: 2.75rem;
   display: grid;
@@ -273,11 +333,105 @@ main {
   font-weight: 700;
 }
 
-/* ---------- Home: more lawn ---------- */
+/* ---------- Home: three hills ---------- */
 
-/* Under the park the page is the same grass, rolling up over the bottom of the 3D lawn
-   like the next hill, with the same little square flowers growing in it. The flowers are
-   two layers of tiles in different sizes, so together they never visibly repeat. */
+/* Under the park come three hills, one per dog and each in that dog's colour, each rolling
+   up over the one before. The dog sits on the crest of its hill with its name on the slope.
+   They take turns: dog on the left, then on the right, then on the left again. */
+.hills {
+  position: relative;
+  z-index: 4;
+}
+.hill {
+  --crest: clamp(2.5rem, 5vw, 4rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(1rem, 4vw, 4rem);
+  /* Up over the foot of whatever is above, by as much as its own curve is tall. */
+  margin-top: calc(-1 * var(--crest));
+  padding: 0 max(var(--gutter), (100% - 1180px) / 2) calc(var(--crest) + clamp(2.5rem, 6vw, 5rem));
+  border-radius: 50% 50% 0 0 / var(--crest) var(--crest) 0 0;
+  background: var(--face);
+  color: var(--navy);
+  text-decoration: none;
+}
+.hill:focus-visible {
+  outline-offset: -8px;
+  border-radius: 50% 50% 0 0 / var(--crest) var(--crest) 0 0;
+}
+
+.hill .portrait {
+  width: min(100%, 34rem);
+  justify-self: center;
+  /* Up onto the crest, so the cushion rests on the hill and the dog stands clear of it. */
+  margin-top: calc(-1 * clamp(5rem, 13vw, 11rem));
+  transition: translate 0.35s var(--bounce);
+}
+.hill-words {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: clamp(1.5rem, 4vw, 3.5rem);
+}
+.hill h2 {
+  font-size: clamp(5rem, 14vw, 12.5rem);
+  line-height: 0.95;
+  padding-bottom: 0.1em;
+}
+.hill-words > span {
+  max-width: 26ch;
+  font-size: clamp(1.2rem, 1rem + 1vw, 1.75rem);
+  font-weight: 900;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+/* Every other hill is the other way round. */
+.hill:nth-child(even) .portrait {
+  order: 2;
+}
+.hill:nth-child(even) .hill-words {
+  justify-items: end;
+  text-align: right;
+}
+/* The one thing that moves when you point at a hill: the dog gives a little hop. */
+@media (hover: hover) {
+  .hill:hover .portrait {
+    translate: 0 -0.75rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .hill {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  /* Not so far up on a phone, where the bottom of the park is where the toys end up. */
+  .hill .portrait {
+    order: 0;
+    width: min(100%, 22rem);
+    margin-top: -5.25rem;
+  }
+  .hill:nth-child(even) .portrait {
+    order: 0;
+  }
+  .hill-words,
+  .hill:nth-child(even) .hill-words {
+    justify-items: center;
+    padding-top: 0;
+    text-align: center;
+  }
+  .hill h2 {
+    font-size: min(27vw, 9rem);
+  }
+}
+
+/* ---------- Home: back on the lawn ---------- */
+
+/* After the hills the page is the park's own grass again, with the same little square
+   flowers growing in it. The flowers are two layers of tiles in different sizes, so
+   together they never visibly repeat. The footer is more of the same. */
 .lawn,
 .footer {
   background-color: var(--lawn);
@@ -288,13 +442,12 @@ main {
 .lawn {
   position: relative;
   z-index: 4;
-  /* As far up as the curve is tall, so its corners meet the bottom of the park exactly. */
+  /* As far up as the curve is tall, so its corners meet the bottom of the last hill exactly. */
   margin-top: -3.5rem;
   padding-bottom: clamp(3rem, 6vw, 5rem);
   border-radius: 50% 50% 0 0 / 3.5rem 3.5rem 0 0;
 }
 
-.meet,
 .latest,
 .dog-photos,
 .dog-others {
@@ -304,7 +457,6 @@ main {
   text-align: center;
 }
 
-.meet h2,
 .latest h2,
 .dog-photos h2,
 .dog-others h2 {
@@ -420,7 +572,7 @@ main {
 
 /* A photo is a print with a white border. On a wall they are all cut to one shape and
    pegged out on washing lines that run off both sides of the window, each hanging a little
-   crooked and stirring in the breeze. Reach for one and it swings.
+   crooked. They keep still: pointing at one only lifts its shadow a touch.
 
    The lines are a repeating background, so they need to know how far apart the rows are.
    That is worked out here from the width of the wall (100cqw) and the number of prints
@@ -460,13 +612,8 @@ main {
 .wall li {
   position: relative;
   padding-top: var(--drop);
-  /* Hung from the line, so that is what it turns about. */
-  transform-origin: 50% 0.4rem;
   rotate: var(--tilt, 1deg);
-  animation: sway 4.5s ease-in-out infinite alternate;
 }
-.wall li:nth-child(3n + 1) { animation-delay: -1.6s; }
-.wall li:nth-child(3n + 2) { animation-delay: -3.1s; animation-duration: 5.4s; }
 /* The peg. */
 .wall li::before {
   content: '';
@@ -480,27 +627,6 @@ main {
   border-radius: 0.3rem;
   background: var(--sun);
   box-shadow: inset 0 -0.3rem 0 var(--sun-deep);
-}
-@keyframes sway {
-  from { rotate: calc(var(--tilt, 1deg) - 0.9deg); }
-  to { rotate: calc(var(--tilt, 1deg) + 0.9deg); }
-}
-@keyframes swing {
-  0% { rotate: var(--tilt, 1deg); }
-  25% { rotate: 5deg; }
-  50% { rotate: -3.5deg; }
-  75% { rotate: 1.5deg; }
-  100% { rotate: 0deg; }
-}
-@media (hover: hover) {
-  .wall li:hover {
-    z-index: 1;
-    animation: swing 0.9s ease-out both;
-  }
-}
-.wall li:focus-within {
-  z-index: 1;
-  animation: swing 0.9s ease-out both;
 }
 @media (max-width: 900px) {
   .washing {
@@ -524,6 +650,13 @@ main {
   background: var(--white);
   box-shadow: 0 0.35rem 0 rgb(28 49 104 / 0.16);
   overflow: hidden;
+  transition: translate 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+@media (hover: hover) {
+  .wall .wall-photo:hover {
+    translate: 0 -0.2rem;
+    box-shadow: 0 0.55rem 0 rgb(28 49 104 / 0.16);
+  }
 }
 .wall-photo:focus-visible {
   border-radius: 1.5rem;
@@ -660,7 +793,7 @@ main {
 .lost {
   width: var(--page);
   margin-inline: auto;
-  padding: clamp(6rem, 5rem + 5vw, 8.5rem) 0 2rem;
+  padding: clamp(3rem, 2rem + 5vw, 5.5rem) 0 2rem;
 }
 
 .page-head,
@@ -846,17 +979,6 @@ main {
   font-weight: 800;
 }
 
-/* One chapter per year, newest first, each under its year in toy letters. */
-.year + .year {
-  margin-top: clamp(3rem, 6vw, 5rem);
-}
-.year h2 {
-  margin-bottom: clamp(1rem, 2vw, 1.5rem);
-  padding-bottom: 0.1em;
-  font-size: clamp(3rem, 1.6rem + 6vw, 6.5rem);
-  text-align: center;
-}
-
 /* ---------- Bentos ---------- */
 
 .photos-page {
@@ -983,11 +1105,6 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wall li,
-  .wall li:hover,
-  .wall li:focus-within {
-    animation: none;
-  }
   .tile .wall-photo:hover,
   .tile .wall-photo:focus-visible {
     rotate: none;
@@ -1037,12 +1154,12 @@ main {
   font-weight: 400;
   font-size: clamp(1.15rem, 1rem + 0.8vw, 1.6rem);
 }
-/* The home page is lawn all the way down already, so there the footer is just the end of it. */
+/* The home page is lawn already by the time it gets here, and the dogs are up on their
+   hills, so there the footer is just the end of the grass. */
 body:has(.lawn) .footer {
   margin-top: 0;
   border-radius: 0;
 }
 body:has(.lawn) .footer-dogs {
-  translate: none;
-  margin-bottom: 0.5rem;
+  display: none;
 }

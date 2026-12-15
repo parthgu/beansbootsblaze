@@ -67,9 +67,7 @@ export function Photos() {
   const active = GROUPS.reduce((sum, group) => sum + picked[group.key].length, 0);
 
   // Within a group any choice will do; across groups (and dogs) a photo must match them all.
-  // What is left is told a year at a time, newest first. Inside a year the photos keep
-  // their shuffled order, so three shots of the same moment do not land side by side.
-  const chapters = useMemo(() => {
+  const segments = useMemo(() => {
     const kept = MIXED.filter(
       (p) =>
         who.every((dog) => p.dogs.includes(dog)) &&
@@ -80,12 +78,11 @@ export function Photos() {
           return value !== null && want.includes(value);
         }),
     );
-    const years = [...new Set(kept.map(year))].sort((a, b) => (b ?? '').localeCompare(a ?? ''));
-    return years.map((y) => ({ year: y, segments: layout(kept.filter((p) => year(p) === y), narrow) }));
+    return layout(kept, narrow);
   }, [who, picked, narrow]);
 
   // What is showing, in the order it is showing: this is what the viewer steps through.
-  const shown = useMemo(() => chapters.flatMap((chapter) => inOrder(chapter.segments)), [chapters]);
+  const shown = useMemo(() => inOrder(segments), [segments]);
   const index = open ? shown.findIndex((p) => p.id === open) : -1;
 
   const toggleDog = (id: DogId) => setWho((now) => (now.includes(id) ? now.filter((d) => d !== id) : [...now, id]));
@@ -215,27 +212,22 @@ export function Photos() {
           </button>
         </div>
       ) : (
-        chapters.map((chapter, c) => (
-          <section key={chapter.year ?? 'undated'} className="year">
-            <h2 className="toy">{chapter.year ?? 'Some time ago'}</h2>
-            {chapter.segments.map((segment, s) => {
-              const first = seen;
-              seen += segment.blocks.reduce((sum, b) => sum + b.tiles.length, 0);
-              if (segment.kind === 'band') return <Band key={s} blocks={segment.blocks} start={first} onOpen={setOpen} />;
-              let at = first;
-              const blocks = segment.blocks.map((block) => {
-                const start = at;
-                at += block.tiles.length;
-                return <BentoBlock key={block.key} block={block} start={start} eager={c === 0 && s === 0} onOpen={setOpen} />;
-              });
-              return (
-                <div key={s} className="bento">
-                  {blocks}
-                </div>
-              );
-            })}
-          </section>
-        ))
+        segments.map((segment, s) => {
+          const first = seen;
+          seen += segment.blocks.reduce((sum, b) => sum + b.tiles.length, 0);
+          if (segment.kind === 'band') return <Band key={s} blocks={segment.blocks} start={first} onOpen={setOpen} />;
+          let at = first;
+          const blocks = segment.blocks.map((block) => {
+            const start = at;
+            at += block.tiles.length;
+            return <BentoBlock key={block.key} block={block} start={start} eager={s === 0} onOpen={setOpen} />;
+          });
+          return (
+            <div key={s} className="bento">
+              {blocks}
+            </div>
+          );
+        })
       )}
 
       {index >= 0 && (

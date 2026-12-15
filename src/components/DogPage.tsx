@@ -1,7 +1,8 @@
+import { ViewTransition } from 'react';
 import { DOGS, DOG_BY_ID, type DogId, type DogMind } from '../data/dogs';
 import { PHOTOS } from '../data/photos';
 import { DogCard } from './DogCard';
-import { DogPlay } from './DogPlay';
+import { DogPortrait } from './DogPortrait';
 import { Paw } from './Paw';
 import { PhotoWall } from './PhotoWall';
 
@@ -73,7 +74,11 @@ export function DogPage({ id }: { id: DogId }) {
       <section className="dog-hero">
         <Motif id={id} />
         <h1 className="toy">{dog.name}</h1>
-        <DogPlay id={id} name={dog.name} />
+        {/* Shares a name with this dog's picture on the home page and on the cards, so the dog
+            travels between them when you follow the link. */}
+        <ViewTransition name={`dog-${id}`} share="dog-morph" default="none">
+          <DogPortrait id={id} kind="page" />
+        </ViewTransition>
         <p className="dog-tagline">{dog.tagline}</p>
       </section>
 

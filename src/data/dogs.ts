@@ -82,8 +82,6 @@ export interface DogProfile {
   deep: string;
   look: DogLook;
   mind: DogMind;
-  /** What it says when it barks, in the park and on its own page. One is picked each time. */
-  barks: string[];
   /** Facts shown on the dog's page. Fill in or delete freely. */
   facts: { label: string; value: string }[];
   /** ISO date, used to show ages on the photo timeline. Leave empty if unknown. */
@@ -97,7 +95,6 @@ export const DOGS: DogProfile[] = [
     tagline: 'The biggest of the three. Has not been told.',
     accent: '#5cc46b',
     deep: '#3a9a4b',
-    barks: ['WOOF', 'BORK', 'WOOF!'],
     birthday: '',
     look: {
       scale: 1.12,
@@ -149,7 +146,6 @@ export const DOGS: DogProfile[] = [
     tagline: 'Four white toes, worn like tiny boots.',
     accent: '#ff86b4',
     deep: '#e0558c',
-    barks: ['ruff!', 'bark!', 'ruff!'],
     birthday: '',
     look: {
       scale: 0.92,
@@ -201,7 +197,6 @@ export const DOGS: DogProfile[] = [
     tagline: 'Smallest dog. Largest moustache.',
     accent: '#ff7a63',
     deep: '#de4a33',
-    barks: ['yip!', 'arf!', 'yap!'],
     birthday: '',
     look: {
       scale: 0.8,

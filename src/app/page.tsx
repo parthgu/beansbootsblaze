@@ -1,4 +1,4 @@
-import { DogCard } from '../components/DogCard';
+import { DogHill } from '../components/DogHill';
 import { Hero } from '../components/Hero';
 import { Latest } from '../components/Latest';
 import { DOGS } from '../data/dogs';
@@ -8,19 +8,15 @@ export default function HomePage() {
     <>
       <Hero />
 
-      {/* Everything under the park is more lawn. */}
-      <div className="lawn">
-        <section className="meet">
-          <h2>Meet the pack.</h2>
-          <ul className="dog-cards">
-            {DOGS.map((dog) => (
-              <li key={dog.id}>
-                <DogCard dog={dog} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      {/* Three hills, one per dog, each rolling up over the last. */}
+      <section className="hills" aria-label="The pack">
+        {DOGS.map((dog) => (
+          <DogHill key={dog.id} dog={dog} />
+        ))}
+      </section>
 
+      {/* And then back onto the lawn, for the photos. */}
+      <div className="lawn">
         <Latest />
       </div>
     </>

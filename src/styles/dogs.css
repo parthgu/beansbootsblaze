@@ -13,8 +13,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   justify-items: center;
-  min-height: min(100svh, 54rem);
-  padding: clamp(5rem, 4rem + 3vw, 6.5rem) var(--gutter) clamp(1.5rem, 3vw, 2.5rem);
+  min-height: min(100svh - var(--collar), 54rem);
+  padding: clamp(2rem, 1.4rem + 3vh, 3.5rem) var(--gutter) clamp(1.5rem, 3vw, 2.5rem);
   text-align: center;
   overflow: hidden;
   /* So the name can be sized from the room it actually has (100cqw). */
@@ -30,138 +30,21 @@
   white-space: nowrap;
 }
 
-.dog-page {
-  /* The dog's darker shade under a name that survives being overridden by a button's own lip. */
-  --dog-deep: var(--lip);
-}
-
-/* The dog, with its tricks either side of it. */
-.dog-play {
-  --name: min(100cqw / 2.95, 26rem, 46svh);
+.dog-hero .portrait {
   position: relative;
   z-index: 1;
   grid-row: 2;
   align-self: end;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: clamp(1rem, 3vw, 3rem);
-  width: 100%;
-  /* Up over the feet of the letters, by a share of their size. */
-  margin-top: calc(-0.3 * var(--name));
-}
-
-.dog-stage {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1;
   width: min(92cqw, 58svh, 40rem);
-}
-/* The live dog is drawn over its picture, in a view that reaches higher than the picture
-   does so there is room to stand up on two legs. */
-.stage-canvas,
-.stage-overlay {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 140%;
-}
-.stage-canvas {
-  touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.stage-overlay {
-  pointer-events: none;
-}
-/* Seen through, not removed: the picture still describes the dog to a screen reader. */
-.dog-play[data-state='live'] .portrait img {
-  opacity: 0;
-}
-
-/* Things the dog says, popping up over its head. */
-.stage-bubble {
-  position: absolute;
-  translate: -50% -100%;
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: clamp(1.1rem, 0.9rem + 1vw, 1.7rem);
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--navy);
-  background: var(--white);
-  padding: 0.4em 0.7em 0.45em;
-  border-radius: 999px;
-  box-shadow: 0 0.2em 0 var(--dog-deep);
-  transform-origin: 50% 100%;
-  animation: say 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
-}
-.stage-bubble.is-love,
-.stage-bubble.is-sleep {
-  background: none;
-  box-shadow: none;
-  padding: 0;
-  color: var(--white);
-  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.6rem);
-  text-shadow: 0 0.08em 0 var(--dog-deep);
-  animation: drift-up 1.5s ease-out forwards;
-}
-.stage-bubble.is-sleep {
-  animation-duration: 2.2s;
-}
-@keyframes say {
-  0% { scale: 0.3; opacity: 0; }
-  18% { scale: 1.12; opacity: 1; }
-  30% { scale: 1; }
-  75% { opacity: 1; translate: -50% -100%; }
-  100% { opacity: 0; translate: -50% calc(-100% - 14px); }
-}
-@keyframes drift-up {
-  0% { opacity: 0; scale: 0.5; translate: -50% -100%; }
-  20% { opacity: 1; scale: 1; }
-  100% { opacity: 0; translate: calc(-50% + 18px) calc(-100% - 46px); }
-}
-
-/* The tricks: four buttons either side, bowing out a little round the dog. */
-.tricks {
-  grid-row: 1;
-  display: grid;
-  gap: 0.7rem;
-  /* Level with the dog rather than with the middle of its picture. */
-  margin-top: 16%;
-}
-.tricks .chip {
-  --lip: var(--dog-deep);
-  min-width: 5.5rem;
-  justify-content: center;
-}
-.dog-stage + .tricks {
-  grid-column: 1;
-  justify-items: end;
-}
-.tricks + .tricks {
-  grid-column: 3;
-  justify-items: start;
-}
-.dog-stage + .tricks .chip:nth-child(2),
-.dog-stage + .tricks .chip:nth-child(3) {
-  margin-right: 1.5rem;
-}
-.tricks + .tricks .chip:nth-child(2),
-.tricks + .tricks .chip:nth-child(3) {
-  margin-left: 1.5rem;
-}
-/* Until the dog is live there is nothing for them to do. */
-.tricks .chip:disabled {
-  opacity: 0.6;
+  /* Up over the feet of the letters, by a share of their size. */
+  margin-top: calc(-0.3 * min(100cqw / 2.95, 26rem, 46svh));
 }
 
 .dog-tagline {
   position: relative;
   z-index: 2;
   max-width: 24ch;
-  margin-top: 0.75rem;
+  margin-top: -1.5%;
   font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
   font-weight: 900;
   line-height: 1.2;
@@ -183,40 +66,6 @@
 @keyframes bob {
   50% { translate: 0 -12px; }
 }
-
-@media (max-width: 900px) {
-  /* No room at the sides: the tricks go underneath, in two rows of four. */
-  .dog-play {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0.7rem;
-  }
-  .dog-stage,
-  .dog-stage + .tricks,
-  .tricks + .tricks {
-    grid-column: 1;
-    grid-row: auto;
-  }
-  .dog-stage {
-    justify-self: center;
-  }
-  .tricks,
-  .dog-stage + .tricks,
-  .tricks + .tricks {
-    display: flex;
-    justify-content: center;
-    gap: 0.45rem;
-    margin-top: 0;
-  }
-  .dog-stage + .tricks .chip:nth-child(n),
-  .tricks + .tricks .chip:nth-child(n) {
-    min-width: 0;
-    margin-inline: 0;
-    padding: 0 0.9rem;
-  }
-  .dog-tagline {
-    margin-top: 1.5rem;
-  }
-}
 @media (max-width: 720px) {
   .motif svg {
     scale: 0.7;
@@ -224,21 +73,15 @@
   .dog-hero {
     min-height: 0;
   }
-  .dog-play {
-    margin-top: calc(-0.2 * var(--name));
-  }
   /* On a phone the picture is wider than the screen, so the dog itself fills it. It is
      pulled out the same distance either side to stay in the middle. */
-  .dog-stage {
+  .dog-hero .portrait {
     --wide: min(118cqw, 30rem);
     justify-self: start;
     width: var(--wide);
+    max-width: none;
+    margin-top: calc(-0.2 * min(100cqw / 2.95, 26rem, 46svh));
     margin-left: calc((100cqw - var(--wide)) / 2);
-  }
-  .dog-stage + .tricks .chip:nth-child(n),
-  .tricks + .tricks .chip:nth-child(n) {
-    padding: 0 0.75rem;
-    font-size: 0.98rem;
   }
 }
 

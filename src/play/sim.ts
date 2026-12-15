@@ -246,6 +246,12 @@ type State =
 /** States a doorbell, a toy, or a hand should not have to wait for. */
 const INTERRUPTIBLE = new Set<State>(['idle', 'walk', 'sniff', 'sit', 'lie', 'drink', 'wait', 'pet', 'chew', 'invite', 'cheer', 'gawk']);
 
+const BARKS: Record<string, string[]> = {
+  beans: ['WOOF', 'BORK', 'WOOF!'],
+  boots: ['ruff!', 'bark!', 'ruff!'],
+  blaze: ['yip!', 'arf!', 'yap!'],
+};
+
 export class Dog {
   readonly rig: DogRig;
   readonly pos = new THREE.Vector2();
@@ -306,7 +312,7 @@ export class Dog {
   // ---- Small actions -------------------------------------------------------
 
   bark(loud = 1) {
-    this.world.hooks.bubble(this, pick(this.profile.barks), 'bark');
+    this.world.hooks.bubble(this, pick(BARKS[this.id] ?? ['woof']), 'bark');
     this.world.hooks.sound('bark', this.mind.voice, 0.5 + 0.5 * loud, this.id);
     this.hop(9 + 6 * loud);
     this.excite = Math.min(1, this.excite + 0.3);

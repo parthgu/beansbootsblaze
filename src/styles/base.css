@@ -28,6 +28,8 @@
   --display: var(--font-display), ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
   --body: var(--font-body), ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
+  /* How thick the collar across the top of every page is. */
+  --collar: 3rem;
   --gutter: clamp(1rem, 3vw, 2.5rem);
   --page: min(1180px, 100% - 2 * var(--gutter));
   --radius: 2rem;
@@ -46,6 +48,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* Whatever is scrolled to stops below the collar, not underneath it. */
+  scroll-padding-top: var(--collar);
   /* The display face comes in one weight only. Never let the browser smear it into a fake bold. */
   font-synthesis-weight: none;
 }
