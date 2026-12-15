@@ -6,6 +6,7 @@ import { DOGS, type DogId } from '../data/dogs';
 import { alt, src, type Photo } from '../data/photos';
 import { shrink } from '../lib/shrink';
 import { Glyph } from './Glyph';
+import { Paw } from './Paw';
 import { Who } from './PhotoWall';
 
 // ---------- Adding ----------
@@ -13,8 +14,8 @@ import { Who } from './PhotoWall';
 interface Pick {
   key: string;
   dogs: DogId[];
-  /** shrinking -> ready -> sending -> gone from the list; or stuck, with why. */
-  state: 'shrinking' | 'ready' | 'sending' | 'stuck';
+  /** queued -> shrinking -> ready -> sending -> sent, then cleared from the page; or stuck, with why. */
+  state: 'queued' | 'shrinking' | 'ready' | 'sending' | 'sent' | 'stuck';
   why?: string;
   blob?: Blob;
   date?: string;
@@ -49,7 +50,11 @@ export function Uploader() {
   /** Set once Add has been pressed with a photo still untagged, to point out which. */
   const [nudged, setNudged] = useState(false);
   const [added, setAdded] = useState(0);
+  /** While sending: which one of how many. */
+  const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const previews = useRef(new Set<string>());
+  /** Photos left out before their turn to be got ready came, so that turn can be skipped. */
+  const leftOut = useRef(new Set<string>());
   /** Photos are got ready one after another. A phone opening forty large photos at once runs out of memory. */
   const line = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -60,11 +65,14 @@ export function Uploader() {
   }, []);
 
   const change = (key: string, to: Partial<Pick>) => setPicks((now) => now.map((p) => (p.key === key ? { ...p, ...to } : p)));
+  const letGo = (pick: Pick) => {
+    if (!pick.preview) return;
+    URL.revokeObjectURL(pick.preview);
+    previews.current.delete(pick.preview);
+  };
   const drop = (pick: Pick) => {
-    if (pick.preview) {
-      URL.revokeObjectURL(pick.preview);
-      previews.current.delete(pick.preview);
-    }
+    letGo(pick);
+    leftOut.current.add(pick.key);
     setPicks((now) => now.filter((p) => p.key !== pick.key));
   };
 
@@ -72,17 +80,20 @@ export function Uploader() {
     setAdded(0);
     for (const file of files) {
       const key = `pick-${nextKey++}`;
-      setPicks((now) => [...now, { key, dogs: [], state: 'shrinking' }]);
-      line.current = line.current.then(() =>
-        shrink(file).then(
+      setPicks((now) => [...now, { key, dogs: [], state: 'queued' }]);
+      line.current = line.current.then(() => {
+        if (leftOut.current.has(key)) return;
+        change(key, { state: 'shrinking' });
+        return shrink(file).then(
           ({ blob, date }) => {
+            if (leftOut.current.has(key)) return;
             const preview = URL.createObjectURL(blob);
             previews.current.add(preview);
             change(key, { state: 'ready', blob, date, preview });
           },
           () => change(key, { state: 'stuck', why: `${file.name} could not be opened as a photo.` }),
-        ),
-      );
+        );
+      });
     }
   };
 
@@ -102,7 +113,8 @@ export function Uploader() {
     setNudged(false);
     let count = 0;
     // One at a time: phones on a weak signal manage that far better than several at once.
-    for (const pick of ready) {
+    for (const [i, pick] of ready.entries()) {
+      setProgress({ at: i + 1, of: ready.length });
       change(pick.key, { state: 'sending' });
       try {
         const body = new FormData();
@@ -115,7 +127,8 @@ export function Uploader() {
           throw new Error(response.status === 401 ? 'You have been signed out. Reload the page and sign in again.' : (error ?? 'That did not work.'));
         }
         count++;
-        drop(pick);
+        // It stays where it is, ticked, until the whole batch is through: nothing jumps about mid-send.
+        change(pick.key, { state: 'sent' });
       } catch (error) {
         change(pick.key, {
           state: 'stuck',
@@ -125,7 +138,12 @@ export function Uploader() {
       }
     }
     setSending(false);
+    setProgress(null);
     setAdded(count);
+    setPicks((now) => {
+      now.filter((p) => p.state === 'sent').forEach(letGo);
+      return now.filter((p) => p.state !== 'sent');
+    });
     if (count) router.refresh();
   };
 
@@ -155,25 +173,56 @@ export function Uploader() {
 
       {picks.length > 0 && (
         <ul className="picks">
-          {picks.map((pick) => (
-            <li key={pick.key} className="pick" data-state={pick.state}>
-              <div className="pick-photo">{pick.preview ? <img src={pick.preview} alt="" /> : <span aria-hidden="true" />}</div>
-              <div className="pick-body">
-                {pick.state === 'stuck' && !pick.blob ? (
-                  <p className="pick-why">{pick.why}</p>
-                ) : (
+          {picks.map((pick) => {
+            const unopened = pick.state === 'stuck' && !pick.blob;
+            return (
+              <li key={pick.key} className="pick" data-state={pick.state}>
+                <div className="pick-photo">
+                  {pick.preview && <img src={pick.preview} alt="" />}
+                  {(pick.state === 'queued' || pick.state === 'shrinking') && (
+                    <span className="pick-wait">
+                      <Paw />
+                      <span className="sr-only">Getting it ready</span>
+                    </span>
+                  )}
+                  {pick.state === 'sending' && (
+                    <span className="pick-wait is-over">
+                      <Paw />
+                      <span className="sr-only">Sending</span>
+                    </span>
+                  )}
+                  {pick.state === 'sent' && (
+                    <span className="pick-sent">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5.5 12.5l4.2 4.2 8.8-9.4" />
+                      </svg>
+                      <span className="sr-only">On the site</span>
+                    </span>
+                  )}
+                  {unopened && <p className="pick-why">{pick.why}</p>}
+                  {/* Once sending has begun the batch is settled: nothing can be left out or retagged. */}
+                  {!sending && pick.state !== 'sent' && (
+                    <button type="button" className="pick-drop" onClick={() => drop(pick)} aria-label="Leave this one out">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+                {!unopened && (
                   <div className="bar is-who" role="group" aria-label="Who is in this photo">
                     {DOGS.map((dog) => (
                       <button
                         key={dog.id}
                         type="button"
+                        aria-label={dog.name}
                         aria-pressed={pick.dogs.includes(dog.id)}
-                        disabled={pick.state !== 'ready'}
+                        disabled={sending || pick.state !== 'ready'}
                         style={{ '--accent': dog.accent } as React.CSSProperties}
                         onClick={() => toggleDog(pick.key, dog.id)}
                       >
                         <Glyph id={dog.id} />
-                        {dog.name}
+                        <span>{dog.name}</span>
                       </button>
                     ))}
                   </div>
@@ -187,24 +236,15 @@ export function Uploader() {
                   </p>
                 )}
                 {nudged && pick.state === 'ready' && pick.dogs.length === 0 && <p className="pick-why">Who is in this one?</p>}
-                {pick.state === 'shrinking' && <p className="pick-wait">Getting it ready</p>}
-                {pick.state === 'sending' && <p className="pick-wait">Sending</p>}
-              </div>
-              {pick.state !== 'sending' && (
-                <button type="button" className="pick-drop" onClick={() => drop(pick)} aria-label="Leave this one out">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-                  </svg>
-                </button>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
 
-      {ready.length > 0 && (
+      {(ready.length > 0 || progress) && (
         <button type="button" className="button adder-send" onClick={send} disabled={sending}>
-          {sending ? 'Adding' : `Add ${ready.length === 1 ? 'this photo' : `these ${ready.length} photos`}`}
+          {progress ? `Adding ${progress.at} of ${progress.of}` : `Add ${ready.length === 1 ? 'this photo' : `these ${ready.length} photos`}`}
         </button>
       )}
 
