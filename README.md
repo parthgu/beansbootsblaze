@@ -18,6 +18,10 @@ swings when you pull it along, with a peg in the colour of each dog in the
 picture. Only the park and the title make any noise; the speaker button on the
 lawn turns that off.
 
+On the photos page, the bands that drift sideways go through every photo, not
+just a handful, and the button on a band's corner gives them the whole screen:
+a wall of photos as tall as the screen, drifting by at the same pace.
+
 ## Running it
 
 ```sh

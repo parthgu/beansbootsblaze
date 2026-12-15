@@ -925,7 +925,9 @@ main {
   background: var(--white);
 }
 
-.viewer button {
+/* The round butter button: the viewer's three, the one on the band's corner, and the way
+   out of full screen. */
+:is(.viewer button, .band-full, .full-close) {
   position: absolute;
   width: 3.4rem;
   height: 3.4rem;
@@ -938,7 +940,7 @@ main {
   box-shadow: 0 0.35rem 0 var(--butter-deep);
   transition: scale 0.25s var(--spring), translate 0.12s, box-shadow 0.12s;
 }
-.viewer button svg {
+:is(.viewer button, .band-full, .full-close) svg {
   width: 1.6rem;
   fill: none;
   stroke: currentColor;
@@ -946,10 +948,10 @@ main {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.viewer button:hover {
+:is(.viewer button, .band-full, .full-close):hover {
   scale: 1.1;
 }
-.viewer button:active {
+:is(.viewer button, .band-full, .full-close):active {
   translate: 0 0.35rem;
   box-shadow: 0 0 0 var(--butter-deep);
 }
@@ -1325,6 +1327,49 @@ body:has(.photos-page) main {
   margin: 0;
   grid-template-columns: repeat(var(--cols), var(--unit));
   grid-template-rows: repeat(var(--rows), var(--unit));
+}
+/* Gives the photos the whole screen. It sits on the band's top edge, in line with the page. */
+.band-full {
+  z-index: 2;
+  top: -1.7rem;
+  right: max(1.25rem, calc((100vw - 1180px) / 2));
+}
+
+/* ---------- Full screen ----------
+   The band with the whole screen to itself: as many rows as fit, cut to the height exactly. */
+
+.full {
+  --pad: clamp(0.65rem, 1.6vw, 1.25rem);
+  --unit: calc((100dvh - 2 * var(--pad) - (var(--rows, 5) - 1) * var(--gap)) / var(--rows, 5));
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #c4e6ff;
+  animation: viewer-fade 0.25s ease-out;
+}
+.full::backdrop {
+  background: #c4e6ff;
+}
+.full-scroll {
+  height: 100%;
+  padding: var(--pad) 0;
+  /* Sideways is the only way it goes. */
+  touch-action: pan-x;
+}
+.full-close {
+  /* Above a photo that has come forward under the pointer. */
+  z-index: 2;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+}
+/* The page underneath stays where it was left. */
+html:has(.full[open]) {
+  overflow: hidden;
 }
 
 @media (max-width: 720px) {

@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { Glyph } from './Glyph';
 import { Viewer, Who } from './PhotoWall';
 import { DOGS, type DogId } from '../data/dogs';
 import { alt, season, src, srcSet, year, type Photo } from '../data/photos';
-import { inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
+import { fullScreen, inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
 
 // ---------- The finer filters, read off the date each photo was taken ----------
 
@@ -54,6 +54,8 @@ export function Photos({ photos }: { photos: Photo[] }) {
   const [picked, setPicked] = useState<Picked>(NOTHING);
   const [filtering, setFiltering] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  // The photo a full screen of them starts from, while there is one.
+  const [full, setFull] = useState<string | null>(null);
   const narrow = useNarrow();
   const panelId = useId();
   const filterButton = useRef<HTMLButtonElement>(null);
@@ -89,6 +91,42 @@ export function Photos({ photos }: { photos: Photo[] }) {
     setWho([]);
     setPicked(NOTHING);
   };
+
+  // Every photo that is showing, starting with the band the button was on.
+  const fullPhotos = useMemo(() => {
+    const from = shown.findIndex((p) => p.id === full);
+    return from < 0 ? [] : [...shown.slice(from), ...shown.slice(0, from)];
+  }, [shown, full]);
+
+  const goFull = (from: string) => {
+    setFull(from);
+    // Asked for in the press itself, the only moment a browser will allow it. Where it cannot
+    // be had at all (an iPhone), the photos still take over the whole window.
+    try {
+      if (document.fullscreenEnabled && !document.fullscreenElement) void Promise.resolve(document.documentElement.requestFullscreen()).catch(() => {});
+    } catch {
+      /* not allowed here: the window will do */
+    }
+  };
+  const leaveFull = useCallback(() => {
+    setFull(null);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }, []);
+
+  // Escape leaves the browser's full screen without telling the page, so watch for it. And
+  // if the screen is handed over only after the photos were shut again, hand it straight back.
+  const isFull = useRef(false);
+  useEffect(() => {
+    isFull.current = full !== null;
+  }, [full]);
+  useEffect(() => {
+    const changed = () => {
+      if (!document.fullscreenElement) setFull(null);
+      else if (!isFull.current) void document.exitFullscreen().catch(() => {});
+    };
+    document.addEventListener('fullscreenchange', changed);
+    return () => document.removeEventListener('fullscreenchange', changed);
+  }, []);
 
   // Escape closes the filter panel and hands focus back to its button.
   useEffect(() => {
@@ -197,7 +235,8 @@ export function Photos({ photos }: { photos: Photo[] }) {
         segments.map((segment, s) => {
           const first = seen;
           seen += segment.blocks.reduce((sum, b) => sum + b.tiles.length, 0);
-          if (segment.kind === 'band') return <Band key={s} blocks={segment.blocks} start={first} onOpen={setOpen} />;
+          if (segment.kind === 'band')
+            return <Band key={s} blocks={segment.blocks} more={segment.more} start={first} onOpen={setOpen} onFull={() => goFull(segment.blocks[0].tiles[0].photo.id)} />;
           let at = first;
           const blocks = segment.blocks.map((block) => {
             const start = at;
@@ -211,6 +250,8 @@ export function Photos({ photos }: { photos: Photo[] }) {
           );
         })
       )}
+
+      {fullPhotos.length > 0 && <FullScreen photos={fullPhotos} onOpen={setOpen} onClose={leaveFull} />}
 
       {index >= 0 && (
         <Viewer
@@ -232,31 +273,37 @@ interface BlockProps {
   band?: boolean;
   /** A repeat of a block already on the page, there only to keep the band going round. */
   echo?: boolean;
+  /** The size of one cell in pixels, where that is known: full screen. */
+  unit?: number;
   onOpen: (id: string) => void;
 }
 
-/**
- * The band that breaks up the page: one row of photos drifting slowly sideways, for ever.
- *
- * It is an ordinary sideways scroller, so a trackpad, a swipe or the arrow keys move it as
- * usual. The photos are laid out three laps over and the position quietly jumps back one
- * lap whenever it strays from the middle one, which is what makes it endless. The drift
- * stops while it is being hovered, touched or focused, and never starts for anyone
- * who has asked their device for less motion.
- */
-function Band({ blocks, start, onOpen }: { blocks: Block<Photo>[]; start: number; onOpen: (id: string) => void }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const lap = blocks.map((b) => b.key).join(' ');
-  // A short run is repeated within each lap, so a lap is always wider than the screen.
-  const repeats = Math.max(1, Math.ceil(16 / blocks.reduce((sum, b) => sum + b.cols, 0)));
+/** How fast the photos drift: 35 pixels a second, slow enough to look at each one going by. */
+const DRIFT = 0.035;
 
+/**
+ * Sets a row of photos drifting slowly sideways, for ever.
+ *
+ * The row is an ordinary sideways scroller, so a trackpad, a swipe or the arrow keys move it
+ * as usual. Its photos are laid out two or three laps over (`perLap` blocks to a lap), and
+ * the position quietly jumps a lap whenever it strays too near either end, which is what
+ * makes it endless. The drift never starts for anyone who has asked their device for less
+ * motion, and waits while a photo is open.
+ *
+ * On the page it also stops while the row is hovered, touched or focused. Full screen
+ * (`whole`) the pointer is always over it, so there it only waits out a nudge.
+ */
+function useDrift(scroller: RefObject<HTMLDivElement | null>, lap: string, perLap: number, laps: number, whole = false) {
   useEffect(() => {
     const el = scroller.current;
-    if (!el) return;
+    if (!el || el.children.length <= perLap) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     // The width of one lap: from the first block to its first repeat.
-    const span = () => (el.children[blocks.length * repeats] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft;
+    const span = () => (el.children[perLap] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft;
+    // The furthest left it may sit, which leaves as much spare to the left as to the right.
+    const least = (one: number) => Math.max(0, ((laps - 1) * one - el.clientWidth) / 2);
 
+    // Start on the second lap, the one a keyboard can reach.
     let pos = span();
     el.scrollLeft = pos;
     let hover = false;
@@ -268,12 +315,13 @@ function Band({ blocks, start, onOpen }: { blocks: Block<Photo>[]; start: number
       const dt = Math.min(now - before, 100);
       before = now;
       const one = span();
+      const low = least(one);
       // If the reader moved it, carry on from where they left it.
       if (Math.abs(el.scrollLeft - pos) > 1.5) pos = el.scrollLeft;
-      const still = calm.matches || hover || now < holdUntil || el.matches(':focus-within') || !!document.querySelector('dialog[open]');
-      if (!still) pos += dt * 0.035;
-      // Stay within the middle lap, so there is always more on both sides.
-      const wrapped = pos >= one * 1.5 ? pos - one : pos < one * 0.5 ? pos + one : pos;
+      const busy = whole ? !!document.querySelector('dialog.viewer[open]') : el.matches(':focus-within') || !!document.querySelector('dialog[open]');
+      const still = calm.matches || hover || now < holdUntil || busy;
+      if (!still) pos += dt * DRIFT;
+      const wrapped = pos >= low + one ? pos - one : pos < low ? pos + one : pos;
       if (wrapped !== pos || !still) {
         pos = wrapped;
         el.scrollLeft = pos;
@@ -283,7 +331,7 @@ function Band({ blocks, start, onOpen }: { blocks: Block<Photo>[]; start: number
     frame = requestAnimationFrame(tick);
 
     const enter = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') hover = true;
+      if (e.pointerType === 'mouse' && !whole) hover = true;
     };
     // Moving away sets it going again straight away, however it was last moved.
     const leave = () => {
@@ -292,42 +340,145 @@ function Band({ blocks, start, onOpen }: { blocks: Block<Photo>[]; start: number
     };
     // A short wait after each nudge, so the drift does not fight a scroll in progress.
     const hold = () => (holdUntil = performance.now() + 500);
+    const nudges = ['wheel', 'touchstart', 'touchmove', 'touchend', 'keydown'] as const;
     el.addEventListener('pointerenter', enter);
     el.addEventListener('pointerleave', leave);
-    for (const type of ['wheel', 'touchstart', 'touchmove', 'touchend', 'keydown'] as const) el.addEventListener(type, hold, { passive: true });
+    for (const type of nudges) el.addEventListener(type, hold, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       el.removeEventListener('pointerenter', enter);
       el.removeEventListener('pointerleave', leave);
-      for (const type of ['wheel', 'touchstart', 'touchmove', 'touchend', 'keydown'] as const) el.removeEventListener(type, hold);
+      for (const type of nudges) el.removeEventListener(type, hold);
     };
-  }, [lap, blocks.length, repeats]);
+  }, [scroller, lap, perLap, laps, whole]);
+}
+
+/**
+ * The band that breaks up the page: one row of photos drifting slowly sideways, for ever.
+ *
+ * It opens with photos of its own, which are nowhere else on the page, and carries on with
+ * `more`: the rest of the page's photos in an order of its own. So a lap takes minutes, not
+ * seconds. The button on its corner gives the photos the whole screen.
+ */
+function Band({ blocks, more, start, onOpen, onFull }: { blocks: Block<Photo>[]; more: Block<Photo>[]; start: number; onOpen: (id: string) => void; onFull: () => void }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const run = [...blocks, ...more];
+  const lap = run.map((b) => b.key).join(' ');
+  const cols = run.reduce((sum, b) => sum + b.cols, 0);
+  // A short run is repeated within each lap, so a lap is always wider than the screen.
+  const repeats = Math.max(1, Math.ceil(16 / cols));
+  // A long one is wider than any screen by itself, and needs only one spare lap, not two.
+  const laps = cols * repeats >= 36 ? 2 : 3;
+  useDrift(scroller, lap, run.length * repeats, laps);
 
   let at = start;
-  const real = blocks.map((block) => {
-    const from = at;
-    at += block.tiles.length;
-    return <BentoBlock key={block.key} block={block} start={from} band onOpen={onOpen} />;
-  });
-  const echo = (lapKey: string, from = 0) =>
-    Array.from({ length: repeats - from }, (_, r) =>
-      blocks.map((block) => <BentoBlock key={`${lapKey}${r}-${block.key}`} block={block} start={0} band echo onOpen={onOpen} />),
+  /** One lap. Only the band's own photos, the first time round the second lap, count as being on the page. */
+  const lapOf = (n: number) =>
+    Array.from({ length: repeats }, (_, r) =>
+      run.map((block, i) => {
+        const real = n === 1 && r === 0 && i < blocks.length;
+        const from = real ? at : 0;
+        if (real) at += block.tiles.length;
+        return <BentoBlock key={`${n}-${r}-${block.key}`} block={block} start={from} band echo={!real} onOpen={onOpen} />;
+      }),
     );
 
   return (
     <section className="band" aria-label="A row of photos that scrolls sideways">
       {/* Focusable so the arrow keys can scroll it. */}
       <div ref={scroller} className="band-scroll" tabIndex={0} role="group" aria-label="Photos, scroll sideways for more">
-        {echo('before-')}
-        {real}
-        {echo('rest-', 1)}
-        {echo('after-')}
+        {Array.from({ length: laps }, (_, n) => lapOf(n))}
       </div>
+      <button type="button" className="band-full" onClick={onFull} title="Full screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5" />
+        </svg>
+        <span className="sr-only">Full screen</span>
+      </button>
     </section>
   );
 }
 
-function BentoBlock({ block, start, eager, band, echo, onOpen }: BlockProps) {
+/**
+ * The same drift with the whole screen to itself: every photo that is showing, in blocks as
+ * tall as the screen, going by at the band's pace. Pressing a photo still opens it.
+ *
+ * How many rows there are depends on the screen: enough that the tiles are about the size
+ * they are in the band, and fewer when there are not many photos to go round.
+ */
+function FullScreen({ photos, onOpen, onClose }: { photos: Photo[]; onOpen: (id: string) => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ rows: number; unit: number; across: number } | null>(null);
+  const count = photos.length;
+
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    if (!el.open) el.showModal();
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const ideal = Math.min(200, Math.max(112, w * 0.12));
+      const rows = Math.max(3, Math.min(Math.round(h / ideal), Math.floor(count / 4)));
+      // A little generous, since the gaps come out of it. Near enough for choosing image sizes.
+      const unit = Math.round(h / rows);
+      const across = Math.ceil(w / unit);
+      setFit((now) => (now && now.rows === rows && now.unit === unit && now.across === across ? now : { rows, unit, across }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [count]);
+
+  // A mouse wheel only goes up and down, and there is nowhere to go but sideways.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, []);
+
+  const rows = fit?.rows ?? 0;
+  const blocks = useMemo(() => (rows ? fullScreen(photos, rows) : []), [photos, rows]);
+  const cols = blocks.reduce((sum, b) => sum + b.cols, 0);
+  // With few photos one lap can be narrower than the screen: repeat it until it is not.
+  const repeats = fit && cols ? Math.max(1, Math.ceil((fit.across * 1.25 + 2) / cols)) : 1;
+  useDrift(scroller, blocks.map((b) => b.key).join(' '), blocks.length * repeats, 2, true);
+
+  let at = 0;
+  return (
+    <dialog ref={dialog} className="full" aria-label="Every photo, full screen" onClose={onClose} style={{ '--rows': rows || undefined } as React.CSSProperties}>
+      <div ref={scroller} className="band-scroll full-scroll" tabIndex={0} role="group" aria-label="Photos, scroll sideways for more">
+        {fit &&
+          [0, 1].map((n) =>
+            Array.from({ length: repeats }, (_, r) =>
+              blocks.map((block) => {
+                const real = n === 1 && r === 0;
+                const from = real ? at : 0;
+                if (real) at += block.tiles.length;
+                return <BentoBlock key={`${n}-${r}-${block.key}`} block={block} start={from} band echo={!real} unit={fit.unit} onOpen={onOpen} />;
+              }),
+            ),
+          )}
+      </div>
+      <button type="button" className="full-close" onClick={() => dialog.current?.close()} aria-label="Leave full screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+        </svg>
+      </button>
+    </dialog>
+  );
+}
+
+function BentoBlock({ block, start, eager, band, echo, unit, onOpen }: BlockProps) {
   const style = {
     '--cols': block.cols,
     '--rows': block.rows,
@@ -338,14 +489,23 @@ function BentoBlock({ block, start, eager, band, echo, onOpen }: BlockProps) {
   return (
     <ul className="bento-block" style={style} aria-hidden={echo || undefined}>
       {block.tiles.map((tile, i) => (
-        <BentoTile key={tile.photo.id} tile={tile} order={start + i} eager={eager} band={band} echo={echo} onOpen={onOpen} />
+        <BentoTile key={`${tile.photo.id}-${i}`} tile={tile} order={start + i} eager={eager} band={band} echo={echo} unit={unit} onOpen={onOpen} />
       ))}
     </ul>
   );
 }
 
-function BentoTile({ tile, order, eager, band, echo, onOpen }: Omit<BlockProps, 'block' | 'start'> & { tile: Tile<Photo>; order: number }) {
+function BentoTile({ tile, order, eager, band, echo, unit, onOpen }: Omit<BlockProps, 'block' | 'start'> & { tile: Tile<Photo>; order: number }) {
   const { photo } = tile;
+  // In a row of square cells the picture fills its tile, so it is drawn as wide as the tile
+  // or as wide as its own shape makes it at the tile's height, whichever is more. In cells.
+  const cells = Math.max(tile.w, (tile.h * photo.w) / photo.h);
+  // A cell in the band is 11vw, but never under 6.4rem or over 10.5rem (see site.css).
+  const sizes = unit
+    ? `${Math.round(cells * unit)}px`
+    : band
+      ? `(max-width: 930px) ${Math.round(cells * 102)}px, (max-width: 1527px) ${Math.round(cells * 11)}vw, ${Math.round(cells * 168)}px`
+      : `min(${Math.round(tile.share * 100)}vw, ${Math.round(tile.share * 1180)}px)`;
   // The big feature tiles are wider than the 800px file on a sharp screen, so let the browser choose.
   const big = !band && tile.share >= 0.45;
   // Big tiles lean less, or the corners swing a long way.
@@ -362,7 +522,7 @@ function BentoTile({ tile, order, eager, band, echo, onOpen }: Omit<BlockProps, 
           src={src(photo, 800)}
           // Let the browser pick the smallest file that still looks sharp at this tile's size.
           srcSet={srcSet(photo)}
-          sizes={band ? '(max-width: 720px) 60vw, 420px' : `min(${Math.round(tile.share * 100)}vw, ${Math.round(tile.share * 1180)}px)`}
+          sizes={sizes}
           alt={alt(photo)}
           width={photo.w}
           height={photo.h}
