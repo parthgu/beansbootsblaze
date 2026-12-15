@@ -901,7 +901,8 @@ main {
   display: grid;
   justify-items: center;
   max-width: 100%;
-  padding: clamp(0.5rem, 1.5vw, 0.9rem);
+  --frame: clamp(0.5rem, 1.5vw, 0.9rem);
+  padding: var(--frame);
   border-radius: clamp(1.5rem, 3vw, 2.25rem);
   background: var(--cream);
   rotate: -1deg;
@@ -920,12 +921,18 @@ main {
 @keyframes viewer-prev {
   from { translate: -5rem 0; rotate: -7deg; opacity: 0; }
 }
+/* The picture's size is worked out from its shape (--ratio, written on it along with --full,
+   the widest it stays sharp), not from the file, so the print is the right size from the
+   first moment and nothing moves when the picture arrives. As big as fits: under the
+   window's width less the dialog's and the print's edges, and under its height less --room
+   for the caption and buttons. Until the big file is in, a smaller copy is its background. */
 .viewer img {
-  width: auto;
+  --room: 11rem;
+  width: min(1100px, var(--full), 100vw - 2rem - 2 * var(--frame), (100dvh - var(--room)) * var(--ratio));
   height: auto;
-  max-width: min(100%, 1100px);
-  max-height: calc(100dvh - 11rem);
+  aspect-ratio: var(--ratio);
   border-radius: clamp(1rem, 2.2vw, 1.5rem);
+  background-size: cover;
   user-select: none;
 }
 
@@ -993,7 +1000,7 @@ main {
   .viewer-step { top: auto; margin: 0; bottom: max(1rem, env(safe-area-inset-bottom)); }
   .viewer-step.is-prev { left: calc(50% - 4rem); }
   .viewer-step.is-next { right: calc(50% - 4rem); }
-  .viewer img { max-height: calc(100dvh - 16rem); }
+  .viewer img { --room: 16rem; }
   .viewer figure { margin-bottom: 3.5rem; }
 }
 

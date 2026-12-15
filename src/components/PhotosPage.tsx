@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { Glyph } from './Glyph';
-import { Viewer, Who } from './PhotoWall';
+import { Viewer, Who, beside } from './PhotoWall';
 import { DOGS, type DogId } from '../data/dogs';
 import { alt, season, src, srcSet, year, type Photo } from '../data/photos';
 import { fullScreen, inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
@@ -257,6 +257,7 @@ export function Photos({ photos }: { photos: Photo[] }) {
         <Viewer
           photo={shown[index]}
           count={shown.length}
+          near={beside(shown, index)}
           onClose={() => setOpen(null)}
           onStep={(by) => setOpen(shown[(index + by + shown.length) % shown.length].id)}
         />

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { DOG_BY_ID } from '../data/dogs';
 import { alt, onThisDay, src, srcSet, type Photo } from '../data/photos';
-import { Viewer } from './PhotoWall';
+import { Viewer, beside } from './PhotoWall';
 
 /**
  * The washing line on the home page. The page is built ahead of time, so it starts
@@ -31,6 +31,7 @@ export function Latest({ photos }: { photos: Photo[] }) {
         <Viewer
           photo={strip[index]}
           count={strip.length}
+          near={beside(strip, index)}
           onClose={() => setOpen(null)}
           onStep={(by) => setOpen(strip[(index + by + strip.length) % strip.length].id)}
         />

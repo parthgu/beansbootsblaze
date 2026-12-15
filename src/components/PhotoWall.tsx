@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DogId } from '../data/dogs';
 import { alt, names, niceDate, src, srcSet, type Photo } from '../data/photos';
 import { Glyph } from './Glyph';
@@ -64,6 +64,7 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
         <Viewer
           photo={photos[index]}
           count={photos.length}
+          near={beside(photos, index)}
           onClose={() => setCurrent(null)}
           onStep={(by) => setCurrent(photos[(index + by + photos.length) % photos.length].id)}
         />
@@ -72,9 +73,26 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
   );
 }
 
+/** The photos one step either side of the one at `index`, going round at the ends. */
+export const beside = (photos: Photo[], index: number): Photo[] =>
+  photos.length > 1 ? [photos[(index + 1) % photos.length], photos[(index - 1 + photos.length) % photos.length]] : [];
+
+/**
+ * A copy of a photo that the browser already has, to show while the big one is on its way:
+ * whichever size its tile on the page was drawn with. Failing that the smallest, which is
+ * quick to fetch.
+ */
+function standIn(photo: Photo): string {
+  const stem = `${photo.url}-`;
+  for (const img of document.images) if (img.complete && img.naturalWidth && img.currentSrc.includes(stem)) return img.currentSrc;
+  return src(photo, 400);
+}
+
 interface ViewerProps {
   photo: Photo;
   count: number;
+  /** The photos a step away. They are fetched ahead, so that stepping to one shows it at once. */
+  near?: Photo[];
   onClose: () => void;
   onStep: (by: number) => void;
 }
@@ -82,12 +100,45 @@ interface ViewerProps {
 /**
  * One photo, large, over the page, as a print with its details written underneath.
  * The arrow keys, the buttons and a sideways swipe all step to its neighbours.
+ *
+ * The print is cut to the photo's shape before the picture arrives (see `.viewer img` in
+ * site.css), and shows a smaller copy until it does, so stepping never leaves an empty
+ * frame that then jumps to size.
  */
-export function Viewer({ photo, count, onClose, onStep }: ViewerProps) {
+export function Viewer({ photo, count, near, onClose, onStep }: ViewerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   // Which way the last step went, so the next print can come in from that side.
   const [from, setFrom] = useState(0);
+  const small = useMemo(() => standIn(photo), [photo]);
+
+  // Fetch the neighbours' big pictures, once this one is in: it should not have to share
+  // the line with them. Kept hold of only while they are neighbours.
+  const picture = useRef<HTMLImageElement>(null);
+  const ahead = useRef(new Map<string, HTMLImageElement>());
+  const nearby = (near ?? []).map((p) => src(p, 1600)).join(' ');
+  useEffect(() => {
+    const img = picture.current;
+    // Not for anyone who has asked their browser to go easy on data.
+    if (!img || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const fetchAhead = () => {
+      const had = ahead.current;
+      ahead.current = new Map(
+        nearby.split(' ').filter(Boolean).map((url) => {
+          let next = had.get(url);
+          if (!next) {
+            next = new Image();
+            next.decoding = 'async';
+            next.src = url;
+          }
+          return [url, next];
+        }),
+      );
+    };
+    if (img.complete) return fetchAhead();
+    img.addEventListener('load', fetchAhead, { once: true });
+    return () => img.removeEventListener('load', fetchAhead);
+  }, [nearby, photo.id]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -139,12 +190,21 @@ export function Viewer({ photo, count, onClose, onStep }: ViewerProps) {
         onPointerCancel={() => (swipe.current = null)}
       >
         <img
+          ref={picture}
           src={src(photo, 1600)}
           alt={alt(photo)}
           width={photo.w}
           height={photo.h}
           draggable={false}
-          style={{ backgroundColor: photo.color, aspectRatio: `${photo.w} / ${photo.h}` }}
+          style={
+            {
+              backgroundColor: photo.color,
+              backgroundImage: `url("${small}")`,
+              // Its shape, and the widest it can be drawn without going soft: the big file is twice these.
+              '--ratio': photo.w / photo.h,
+              '--full': `${photo.w * 2}px`,
+            } as React.CSSProperties
+          }
         />
         <figcaption>
           <strong>
