@@ -33,6 +33,14 @@
   --spring: cubic-bezier(0.3, 1.7, 0.5, 1);
   --spring-soft: cubic-bezier(0.3, 1.35, 0.5, 1);
 
+  /* How much of the top of the screen is covered by something that is not the page: a
+     phone's notch, or the bar of an app the page was opened in (the Google app is one; a
+     browser of its own keeps the page clear and this is nothing). The page runs underneath
+     it, so the navigation and the top of every page start this much further down. On its
+     way out as you scroll the bar would pull the page up after it, so the script in Nav.tsx
+     holds this still. */
+  --top-inset: env(safe-area-inset-top, 0px);
+
   color-scheme: light;
 }
 

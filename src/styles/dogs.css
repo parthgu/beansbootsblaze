@@ -14,7 +14,7 @@
   min-height: min(100svh, 900px);
   display: grid;
   align-items: center;
-  padding: 7rem 0 clamp(4.5rem, 9vw, 7rem);
+  padding: calc(var(--top-inset) + 7rem) 0 clamp(4.5rem, 9vw, 7rem);
   background: var(--accent);
   overflow: hidden;
 }
@@ -152,7 +152,7 @@
 
 @media (max-width: 820px) {
   .dog-hero {
-    padding-top: 6rem;
+    padding-top: calc(var(--top-inset) + 6rem);
   }
   .dog-hero-inner {
     grid-template-columns: 1fr;

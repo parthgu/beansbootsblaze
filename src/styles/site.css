@@ -35,7 +35,8 @@ main {
 .nav {
   position: fixed;
   z-index: 20;
-  top: max(0.9rem, env(safe-area-inset-top));
+  /* Below whatever covers the top of the screen, as it is right now (see --top-inset). */
+  top: calc(env(safe-area-inset-top, 0px) + 0.9rem);
   left: 50%;
   translate: -50% 0;
   display: flex;
@@ -46,6 +47,17 @@ main {
   border-radius: 999px;
   box-shadow: 0 5px 0 rgb(37 46 122 / 0.14), var(--shadow-soft);
   max-width: calc(100% - 1.25rem);
+}
+
+/* What the browser says is covered at the top of the screen, for the script in Nav.tsx. */
+.nav-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: env(safe-area-inset-top, 0px);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .nav nav {
@@ -271,7 +283,7 @@ main {
 .hero-copy {
   position: absolute;
   inset: 0 0 auto;
-  padding: clamp(5.4rem, 4.6rem + var(--screen) * 0.03, 7.2rem) 1rem 0.5rem;
+  padding: calc(var(--top-inset) + clamp(5.4rem, 4.6rem + var(--screen) * 0.03, 7.2rem)) 1rem 0.5rem;
   text-align: center;
   pointer-events: none;
 }
@@ -1010,7 +1022,7 @@ main {
 .lost {
   width: var(--page);
   margin-inline: auto;
-  padding: clamp(7rem, 6rem + 6vw, 10rem) 0 6rem;
+  padding: calc(var(--top-inset) + clamp(7rem, 6rem + 6vw, 10rem)) 0 6rem;
 }
 
 .page-head,
@@ -1459,7 +1471,7 @@ html:has(.full[open]) {
 .family-page {
   width: var(--page);
   margin-inline: auto;
-  padding: clamp(7rem, 6rem + 6vw, 10rem) 0 6rem;
+  padding: calc(var(--top-inset) + clamp(7rem, 6rem + 6vw, 10rem)) 0 6rem;
   display: grid;
   justify-items: center;
 }
