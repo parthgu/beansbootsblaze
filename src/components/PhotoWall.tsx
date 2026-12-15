@@ -23,17 +23,19 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
     [onOpenChange],
   );
   const index = current ? photos.findIndex((p) => p.id === current) : -1;
+  // Four across, unless three across leaves no gap at the end of the last row and four would.
+  const across = photos.length % 4 !== 0 && photos.length % 3 === 0 ? 3 : 4;
 
   return (
     <>
-      <ul className="wall">
+      <ul className="wall" data-across={across}>
         {photos.map((photo, i) => (
           <li key={photo.id} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` } as React.CSSProperties}>
             <button type="button" className="wall-photo" onClick={() => setCurrent(photo.id)}>
               <img
                 src={src(photo, 800)}
                 srcSet={srcSet(photo, 800)}
-                sizes="(max-width: 480px) 50vw, (max-width: 900px) 34vw, 290px"
+                sizes={`(max-width: 560px) 50vw, (max-width: 900px) 33vw, ${across === 3 ? 400 : 300}px`}
                 alt={alt(photo)}
                 width={photo.w}
                 height={photo.h}

@@ -1,20 +1,38 @@
-:root {
-  --pink: #fce8ef;
-  --pink-deep: #f8d3df;
-  --sky: #e5f1fc;
-  --cream: #fff8ec;
-  --white: #ffffff;
-  --blue: #3d7be0;
-  --blue-deep: #2b60c2;
-  --ink: #27447d;
-  --ink-soft: #5b76a8;
+/*
+ * The site is one sunny day at the dog park: blue sky, a green lawn, and everything on it
+ * as chunky as a toy. Three rules hold it together.
+ *
+ *   1. Colours come from the park. Sky, lawn, cream and navy for the page; tennis-ball
+ *      yellow for anything you press to go somewhere; and one colour per dog.
+ *   2. Everything has a thick underside (a "lip") in a darker shade of its own colour:
+ *      letters, buttons, cards. Things hop up when hovered and squash down when pressed.
+ *   3. Big headings on a strong colour are white toy letters; on the pale lawn they are navy.
+ */
 
-  --display: var(--font-display), 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
+:root {
+  --sky: #6ec1ff;
+  --sky-deep: #3f95e6;
+  /* The park's grass as it comes out on screen, so the page can carry on where the park stops. */
+  --lawn: #b1de8c;
+  --lawn-deep: #8cc56c;
+  --cream: #fff6e6;
+  --cream-deep: #ecd9b4;
+  --white: #ffffff;
+  --white-deep: #c3d4f0;
+  --navy: #1c3168;
+  --sun: #ffd23f;
+  --sun-deep: #e3a400;
+  /* Each dog's own colour is set on <html> from src/data/dogs.ts (see layout.tsx):
+     --beans, --boots and --blaze, each with a darker --…-deep. */
+
+  --display: var(--font-display), ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
   --body: var(--font-body), ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --radius: 28px;
-  --shadow-soft: 0 14px 30px -18px rgb(39 68 125 / 0.45);
-  --page: min(1180px, 100% - 2.5rem);
+  --gutter: clamp(1rem, 3vw, 2.5rem);
+  --page: min(1180px, 100% - 2 * var(--gutter));
+  --radius: 2rem;
+  /* Overshoots a little, so things land with a bounce. */
+  --bounce: cubic-bezier(0.3, 1.7, 0.5, 1);
 
   color-scheme: light;
 }
@@ -28,32 +46,40 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* The display face comes in one weight only. Never let the browser smear it into a fake bold. */
+  font-synthesis-weight: none;
 }
 
 body {
   margin: 0;
-  background: var(--pink);
-  color: var(--ink);
+  background: var(--sky);
+  color: var(--navy);
   font-family: var(--body);
   font-size: 1.0625rem;
-  line-height: 1.55;
+  font-weight: 600;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.4s;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 600;
-  color: var(--blue);
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  line-height: 1;
   margin: 0;
   text-wrap: balance;
 }
 
-p {
+p,
+dl,
+dd,
+ul {
   margin: 0;
+}
+
+p {
   text-wrap: pretty;
 }
 
@@ -67,15 +93,36 @@ button {
   cursor: pointer;
 }
 
-img {
+img,
+svg {
   display: block;
   max-width: 100%;
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--navy);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: 0.5rem;
+}
+
+/* Toy letters: white, with a thick underside in a darker shade of whatever they sit on.
+   The underside is the same letters stacked a hair apart, so it stays solid at any size. */
+.toy {
+  --step: 0.0065em;
+  color: var(--white);
+  text-shadow:
+    0 calc(var(--step) * 1) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 2) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 3) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 4) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 5) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 6) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 7) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 8) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 9) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 10) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 11) var(--lip, var(--sky-deep)),
+    0 calc(var(--step) * 12) var(--lip, var(--sky-deep));
 }
 
 .sr-only {
@@ -90,5 +137,12 @@ img {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

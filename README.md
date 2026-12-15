@@ -58,8 +58,8 @@ iPhone `.heic` files work on a Mac (the script converts them with `sips`).
 While `npm run dev` is running, `/lab` shows every dog in every pose, which is
 the quickest way to tune how they look.
 
-The portraits in "Meet the pack" and at the top of each dog's page are the same
-models as the park, drawn once and saved as images. After changing how a dog
+The portraits on the dogs' cards, at the top of each dog's page and in the
+footer are the same models as the park, drawn once and saved as images. After changing how a dog
 looks, run `npm run portraits` to redraw them (it uses your installed Chrome)
 and commit the result.
 
@@ -80,6 +80,29 @@ and a `mind`:
 | `barky`, `voice` | How much they have to say, and how high-pitched it is. |
 | `social` | How often they start a game of chase with the others. |
 | `reaction` | Seconds before the doorbell registers. |
+
+The `mind` numbers from 0 to 1 also show on each dog's page, scored out of five
+paws, so a dog's page always matches how it behaves in the park.
+
+## How it looks
+
+One sunny day at the dog park: blue sky, a green lawn, and everything on it as
+chunky as a toy.
+
+- **Colours come from the park.** Sky, lawn, cream and navy for the page,
+  tennis-ball yellow for buttons that take you somewhere, and one colour per
+  dog, after its real collar (`accent` and `deep` in `src/data/dogs.ts`).
+- **Everything has a thick underside.** Letters, buttons and cards all stand on
+  a "lip" in a darker shade of their own colour. They hop when hovered and
+  squash when pressed.
+- **Big type goes behind the dogs.** The park's roof and trees stand in front of
+  the heading on the home page, and each dog sits in front of its own name.
+- **Every page ends on the lawn**, with the three of them sitting on it.
+
+Headings are Bagel Fat One and everything else is Nunito. The colours are at the
+top of `src/styles/base.css`; `site.css` holds the shared pieces and the home
+and photo pages, `dogs.css` the dog pages, and `yard.css` the labels drawn over
+the park.
 
 ## How it stays fast
 

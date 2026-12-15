@@ -4,17 +4,20 @@ import { useEffect, useState } from 'react';
 import { DOGS, type DogId } from '../data/dogs';
 import { portrait, type PortraitPose } from '../play/portrait';
 
-/** `pack` is the picture in "Meet the pack"; `page` is the one at the top of the dog's own page. */
+/** `pack` is the picture on a dog's card; `page` is the one at the top of its own page. */
+// Every dog gets the same cream cushion: it sits well on all three of their colours and on the grass.
+const CUSHION = '#f1dfbf';
+
 export const PORTRAIT_LOOKS: Record<'pack' | 'page', Record<DogId, { pose: PortraitPose; cushion: string }>> = {
   pack: {
-    beans: { pose: 'sit', cushion: '#f3e3c4' },
-    boots: { pose: 'lie', cushion: '#9cc4f2' },
-    blaze: { pose: 'bow', cushion: '#f7b7c8' },
+    beans: { pose: 'sit', cushion: CUSHION },
+    boots: { pose: 'lie', cushion: CUSHION },
+    blaze: { pose: 'bow', cushion: CUSHION },
   },
   page: {
-    beans: { pose: 'bow', cushion: '#f6d98a' },
-    boots: { pose: 'stand', cushion: '#f7a8c6' },
-    blaze: { pose: 'sit', cushion: '#3a323f' },
+    beans: { pose: 'bow', cushion: CUSHION },
+    boots: { pose: 'stand', cushion: CUSHION },
+    blaze: { pose: 'sit', cushion: CUSHION },
   },
 };
 

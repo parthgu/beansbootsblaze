@@ -20,9 +20,6 @@ export function Latest() {
   return (
     <section className="latest">
       <h2>{memories.length ? 'On this day.' : 'Fresh off the camera roll.'}</h2>
-      <p className="lede">
-        {memories.length ? 'What they were up to on this date in other years.' : 'The newest ones, before they get buried.'}
-      </p>
       <PhotoWall photos={strip} />
       <Link href="/photos" className="button">
         See all {PHOTOS.length} photos

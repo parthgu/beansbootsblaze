@@ -62,5 +62,5 @@ export default function Lab() {
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit); renderer.dispose(); };
   }, []);
-  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', background: '#fce8ef' }} />;
+  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', background: '#6ec1ff' }} />;
 }

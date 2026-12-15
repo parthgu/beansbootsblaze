@@ -76,8 +76,10 @@ export interface DogProfile {
   id: DogId;
   name: string;
   tagline: string;
-  /** One accent colour used across the site for this dog. */
+  /** This dog's colour, after its real collar. Used across the site, and for its name tag in the park. */
   accent: string;
+  /** A darker shade of the same, for the thick underside of letters and buttons in that colour. */
+  deep: string;
   look: DogLook;
   mind: DogMind;
   /** Facts shown on the dog's page. Fill in or delete freely. */
@@ -91,7 +93,8 @@ export const DOGS: DogProfile[] = [
     id: 'beans',
     name: 'Beans',
     tagline: 'The biggest of the three. Has not been told.',
-    accent: '#58a85c',
+    accent: '#5cc46b',
+    deep: '#3a9a4b',
     birthday: '',
     look: {
       scale: 1.12,
@@ -141,7 +144,8 @@ export const DOGS: DogProfile[] = [
     id: 'boots',
     name: 'Boots',
     tagline: 'Four white toes, worn like tiny boots.',
-    accent: '#e8588f',
+    accent: '#ff86b4',
+    deep: '#e0558c',
     birthday: '',
     look: {
       scale: 0.92,
@@ -191,7 +195,8 @@ export const DOGS: DogProfile[] = [
     id: 'blaze',
     name: 'Blaze',
     tagline: 'Smallest dog. Largest moustache.',
-    accent: '#e0282e',
+    accent: '#ff7a63',
+    deep: '#de4a33',
     birthday: '',
     look: {
       scale: 0.8,

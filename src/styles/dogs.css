@@ -1,333 +1,178 @@
-/* The three dog pages. Shared layout first, then one costume each. */
+/* The three dog pages. One layout, each in that dog's colour (--face) with its darker
+   shade (--lip) under the letters and the cards. */
 
 .dog-page {
-  --fg: var(--blue);
-  --text: var(--ink);
-  --card: var(--white);
-  color: var(--text);
-  overflow: hidden;
+  overflow-x: clip;
 }
+
+/* ---------- The top: the name, and the dog sitting in front of it ---------- */
 
 .dog-hero {
   position: relative;
-  min-height: min(100svh, 900px);
   display: grid;
-  align-items: center;
-  padding: 6.5rem 0 2rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  min-height: min(100svh, 54rem);
+  padding: clamp(5rem, 4rem + 3vw, 6.5rem) var(--gutter) clamp(1.5rem, 3vw, 2.5rem);
+  text-align: center;
+  overflow: hidden;
+  /* So the name can be sized from the room it actually has (100cqw). */
+  container-type: inline-size;
 }
 
-.dog-hero-inner {
+.dog-hero h1 {
   position: relative;
-  z-index: 1;
-  width: var(--page);
-  margin-inline: auto;
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  align-items: center;
-  gap: 1rem;
-}
-
-.dog-title h1 {
-  font-size: clamp(4.5rem, 1rem + 15vw, 13rem);
-  font-weight: 700;
-  line-height: 0.86;
-  color: var(--fg);
-}
-.dog-title p {
-  margin-top: 1.4rem;
-  font-size: clamp(1.15rem, 1rem + 0.9vw, 1.7rem);
-  font-weight: 500;
-  max-width: 18ch;
+  /* Five letters, whichever dog it is. The longest, "Beans", is 2.8em: this size runs it
+     nearly the width of the page, and gives all three names letters of one size. */
+  font-size: min(100cqw / 2.95, 26rem, 46svh);
+  line-height: 0.9;
+  white-space: nowrap;
 }
 
 .dog-hero .portrait {
-  width: min(100%, 560px);
-  justify-self: center;
+  position: relative;
+  z-index: 1;
+  grid-row: 2;
+  align-self: end;
+  width: min(92cqw, 58svh, 40rem);
+  /* Up over the feet of the letters, by a share of their size. */
+  margin-top: calc(-0.3 * min(100cqw / 2.95, 26rem, 46svh));
 }
 
-@media (max-width: 820px) {
-  .dog-hero-inner {
-    grid-template-columns: 1fr;
-    text-align: center;
-  }
-  .dog-title p {
-    margin-inline: auto;
-  }
-  .dog-hero .portrait {
-    width: min(86%, 420px);
-  }
+.dog-tagline {
+  position: relative;
+  z-index: 2;
+  max-width: 24ch;
+  margin-top: -1.5%;
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
+/* Beans, boots or flames, in the darker shade, bobbing about behind everything. */
 .motif {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-
-.dog-facts dl {
-  width: var(--page);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-}
-.dog-facts dl > div {
-  padding: 1.3rem 1.4rem 1.4rem;
-  background: var(--card);
-  border-radius: var(--radius);
-}
-.dog-facts dt {
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.dog-facts dd {
-  margin: 0.35rem 0 0;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1.3rem;
-  line-height: 1.15;
-  color: var(--fg);
-}
-
-.dog-photos {
-  width: var(--page);
-  margin-inline: auto;
-  padding-block: clamp(4rem, 9vw, 7rem) 3rem;
-}
-.dog-photos h2 {
-  color: var(--fg);
-  margin-bottom: clamp(1.5rem, 4vw, 3rem);
-  text-align: center;
-}
-
-.dog-next {
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
-  width: var(--page);
-  margin: 2rem auto 0;
-  padding: clamp(2rem, 6vw, 4rem) 1rem;
-  border-radius: clamp(2rem, 6vw, 4rem);
-  background: var(--accent);
-  color: var(--white);
-  text-decoration: none;
-  transition: scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-.dog-next:hover {
-  scale: 1.015;
-}
-.dog-next span {
-  font-weight: 600;
-  opacity: 0.9;
-}
-.dog-next strong {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: clamp(3rem, 2rem + 6vw, 6.5rem);
-  line-height: 1;
-}
-
-/* ---------- Beans: a spilled bag of jelly beans ---------- */
-
-.is-beans {
-  --fg: #6b4226;
-  --text: #6b4226;
-  --card: #fffaf0;
-}
-
-.motif-beans i {
+.motif svg {
   position: absolute;
-  /* A jelly bean: a fat pill, flatter underneath, with a shine. */
-  border-radius: 50% 50% 46% 46% / 66% 66% 34% 34%;
-  box-shadow: inset -0.5em -0.55em 0 rgb(0 0 0 / 0.09);
-  font-size: 12px;
+  fill: var(--lip);
+  opacity: 0.55;
+  animation: bob 6s ease-in-out infinite;
 }
-.motif-beans i::after {
-  content: '';
-  position: absolute;
-  left: 18%;
-  top: 16%;
-  width: 26%;
-  height: 16%;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.5);
-  rotate: -18deg;
-}
-.motif-beans i {
-  animation: bean-bob 6s ease-in-out infinite;
-}
-@keyframes bean-bob {
+@keyframes bob {
   50% { translate: 0 -12px; }
 }
-
-.is-beans .dog-facts dl > div {
-  border-radius: 46% 54% 50% 50% / 58% 52% 48% 42%;
-  padding: 2rem 2.2rem 2.1rem;
-  text-align: center;
-}
-.is-beans .dog-facts dl > div:nth-child(even) {
-  border-radius: 54% 46% 50% 50% / 48% 58% 42% 52%;
-}
-
-.is-beans .wall-photo {
-  border-color: #fffaf0;
-  background: #fffaf0;
-}
-
-/* ---------- Boots: pink, with boots everywhere ---------- */
-
-.is-boots {
-  --fg: #d93b7c;
-  --text: #7d2a50;
-  --card: var(--white);
-}
-
-/* Her paw prints, wandering across the page. */
-.motif-boots .print {
-  position: absolute;
-  width: clamp(2.2rem, 5vw, 4.2rem);
-  opacity: 0;
-  animation: step-in 0.5s ease-out forwards;
-}
-.motif-boots .print svg {
-  display: block;
-  fill: var(--white);
-}
-@keyframes step-in {
-  from { opacity: 0; scale: 0.6; }
-  to { opacity: 0.9; scale: 1; }
-}
-
-/* Loose boots, bobbing about like the beans on Beans's page. */
-.motif-boots .floater {
-  position: absolute;
-  animation: bean-bob 6s ease-in-out infinite;
-}
-.motif-boots .floater svg {
-  display: block;
-  width: 100%;
-  filter: drop-shadow(0 6px 0 rgb(125 42 80 / 0.1));
-}
-@media (max-width: 820px) {
-  .motif-boots .floater {
+@media (max-width: 720px) {
+  .motif svg {
     scale: 0.7;
+  }
+  .dog-hero {
+    min-height: 0;
+  }
+  /* On a phone the picture is wider than the screen, so the dog itself fills it. It is
+     pulled out the same distance either side to stay in the middle. */
+  .dog-hero .portrait {
+    --wide: min(118cqw, 30rem);
+    justify-self: start;
+    width: var(--wide);
+    max-width: none;
+    margin-top: calc(-0.2 * min(100cqw / 2.95, 26rem, 46svh));
+    margin-left: calc((100cqw - var(--wide)) / 2);
   }
 }
 
-/* The boot rack: each fact has a boot standing on it. */
-.is-boots .dog-facts {
-  padding-top: 6.5rem;
+/* ---------- About ---------- */
+
+.dog-about {
+  width: var(--page);
+  margin: clamp(2rem, 5vw, 4rem) auto 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2.4vw, 2rem);
 }
-.is-boots .dog-facts dl {
-  row-gap: 7.5rem;
+.facts,
+.traits {
+  list-style: none;
+  padding: 0.75rem clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--cream);
+  border-radius: 2.5rem;
+  box-shadow: 0 0.6rem 0 var(--lip);
 }
-.is-boots .dog-facts dl > div {
-  position: relative;
-  border-radius: 26px;
-  padding: 3.4rem 1.5rem 1.6rem;
-  text-align: center;
-  box-shadow: 0 8px 0 #f3b3cd;
+.facts {
+  display: grid;
 }
-.fact-boot {
-  position: absolute;
-  left: 50%;
-  top: -6.6rem;
-  width: 8rem;
-  translate: -50% 0;
-  transform-origin: 50% 96%;
-  transition: rotate 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+.facts > div,
+.traits li {
+  padding: 1rem 0;
 }
-.is-boots .dog-facts dl > div:hover .fact-boot {
-  rotate: -9deg;
-}
-.is-boots .dog-facts dl > div:nth-child(even):hover .fact-boot {
-  rotate: 9deg;
+.facts > div + div,
+.traits li + li {
+  border-top: 2px dashed rgb(28 49 104 / 0.16);
 }
 
-/* ---------- Blaze: a small fire with a white stripe down the middle ---------- */
-
-.is-blaze {
-  --fg: #ffb02e;
-  --text: #f3e7ea;
-  --card: #2a232e;
+.facts > div {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+}
+.facts dt {
+  font-weight: 800;
+  opacity: 0.7;
+}
+.facts dd {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.8rem);
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
-.is-blaze .dog-title h1 {
-  font-style: italic;
-  background: linear-gradient(180deg, #ffe066 5%, #ff9a2e 48%, #f2433a 96%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  /* Room for the slant so the clip does not shave the last letter. */
-  padding: 0.06em 0.12em 0.1em 0;
-  margin-left: -0.02em;
-}
-
-.motif-blaze .flames {
-  position: absolute;
-  inset: auto -3% -5% -3%;
+.traits li {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 800;
 }
-.motif-blaze .flames.is-back {
-  height: 36%;
+.paws {
+  display: flex;
+  gap: 0.3rem;
 }
-.motif-blaze .flames.is-front {
-  height: 22%;
+.paws svg {
+  width: clamp(1.3rem, 1rem + 1vw, 1.75rem);
+  fill: rgb(28 49 104 / 0.13);
 }
-.motif-blaze .flames svg {
-  flex: 1;
-  min-width: 0;
-  margin-inline: -1.6%;
-  transform-origin: 50% 100%;
-  animation: flicker 1.5s ease-in-out infinite alternate;
-}
-.motif-blaze .is-back svg path { fill: #c5303a; }
-.motif-blaze .is-back svg:nth-child(odd) path { fill: #e8492f; }
-.motif-blaze .is-front svg path { fill: #ff8a2a; }
-.motif-blaze .is-front svg:nth-child(3n) path { fill: #ffc23a; }
-@keyframes flicker {
-  from { transform: scaleY(0.84) skewX(-4deg); }
-  to { transform: scaleY(1.08) skewX(4deg); }
+.paws svg.is-on {
+  fill: var(--lip);
 }
 
-.motif-blaze .ember {
-  position: absolute;
-  bottom: 12%;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: #ffd23e;
-  opacity: 0;
-  animation: ember-rise 4s linear infinite;
-}
-@keyframes ember-rise {
-  0% { translate: 0 0; opacity: 0; }
-  12% { opacity: 1; }
-  100% { translate: 24px -58vh; opacity: 0; rotate: 200deg; }
+@media (max-width: 760px) {
+  .dog-about {
+    grid-template-columns: 1fr;
+    row-gap: 1.75rem;
+  }
 }
 
-.is-blaze .dog-facts dl > div {
-  border-radius: 20px;
-  transform: skewX(-5deg);
-  border-left: 6px solid var(--accent);
+/* ---------- Photos, and the other two ---------- */
+
+.dog-photos .wall,
+.dog-others .dog-cards {
+  margin-top: clamp(2rem, 4vw, 3.5rem);
 }
-.is-blaze .dog-facts dl > div > * {
-  transform: skewX(5deg);
+.dog-others .dog-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 50rem;
+  margin-inline: auto;
+  margin-top: clamp(5rem, 9vw, 7.5rem);
 }
-.is-blaze .dog-facts dt {
-  color: #ff9a2e;
-}
-.is-blaze .dog-facts dd {
-  color: #fff3e2;
-}
-.is-blaze .wall-photo {
-  border-color: #2a232e;
-  background: #2a232e;
-}
-.is-blaze .empty {
-  color: #b9a9b4;
+@media (max-width: 760px) {
+  .dog-others .dog-cards {
+    grid-template-columns: 1fr;
+    max-width: 24rem;
+    margin-top: 6.5rem;
+  }
 }

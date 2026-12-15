@@ -113,8 +113,7 @@ export function Photos() {
   return (
     <div className="photos-page">
       <header className="page-head">
-        <h1>Every photo.</h1>
-        <p className="lede">Tap a name to see just them. Tap two to catch them together.</p>
+        <h1 className="toy">Every photo.</h1>
       </header>
 
       <div className="chips" role="group" aria-label="Who is in the photo">
