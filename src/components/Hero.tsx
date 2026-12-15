@@ -52,8 +52,51 @@ const HOP: Keyframe[] = [
   { transform: 'translateY(0) scale(1, 1)' },
 ];
 
+/**
+ * How tall one screen is, in pixels, on a phone; null to leave it to the stylesheet.
+ *
+ * The park's window is one screen tall, measured with the browser's bars showing (100svh),
+ * so that it holds still when the bars slide away as you scroll. Some browsers built into
+ * other apps (the Google app is one) get that wrong: they resize the whole page as their
+ * bars come and go, and every measure of the screen's height changes with it. The park then
+ * re-fits itself on each frame of the scroll, growing and shrinking as it goes. So on a
+ * touch screen the height is held here instead. It follows a turn of the phone, takes a
+ * smaller screen at once (nothing may end up under a bar), and ignores the screen growing
+ * by a bar's worth.
+ */
+function useSteadyScreen(probe: React.RefObject<HTMLElement | null>) {
+  const [screen, setScreen] = useState<number | null>(null);
+  useEffect(() => {
+    const el = probe.current;
+    if (!el || !window.matchMedia('(pointer: coarse)').matches) return;
+    let width = 0;
+    let height = 0;
+    const measure = () => {
+      const w = document.documentElement.clientWidth;
+      const h = el.offsetHeight;
+      if (!h) return;
+      // Bars hiding: no wider, and taller by less than a quarter. Anything more is a new window.
+      if (w === width && h > height && h - height < height * 0.25) return;
+      width = w;
+      height = h;
+      setScreen(h);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [probe]);
+  return screen;
+}
+
 export function Hero() {
   const stage = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
+  const screen = useSteadyScreen(probe);
   const copy = useRef<HTMLDivElement>(null);
   const park = useRef<Playground | null>(null);
   const last = useRef<Element | null>(null);
@@ -65,8 +108,8 @@ export function Hero() {
   useEffect(() => {
     const measure = () => {
       if (!stage.current || !copy.current) return;
-      // The heading is pinned to the top of the window (see site.css), so its height is
-      // how much of the park's window it takes up.
+      // The heading stays at the top of the window (see site.css), so its height is how
+      // much of the park's window it takes up.
       setHeadroom(Math.round((copy.current.offsetHeight / stage.current.offsetHeight) * 100) / 100);
     };
     measure();
@@ -152,37 +195,41 @@ export function Hero() {
 
   let n = 0;
   return (
-    <section className="hero" style={{ '--headroom': headroom } as React.CSSProperties}>
+    <section className="hero" style={{ '--headroom': headroom, ...(screen && { '--screen': `${screen}px` }) } as React.CSSProperties}>
+      <span className="hero-probe" ref={probe} aria-hidden="true" />
       {/* The park's window: the sky, the title in front of it, and the park in front of that. */}
       <div className="hero-stage" ref={stage}>
+        {/* Between the sky and the park: in front of the sun, behind the hills. First in the
+            window so that it can hold to the top of it while the rest scrolls (see site.css). */}
+        <div className="hero-pin">
+          <div className="hero-copy" ref={copy}>
+            <h1 className="wordmark" aria-label="Beans, Boots & Blaze">
+              {LINES.map((line, l) => (
+                <span key={l} className="wm-line" aria-hidden="true">
+                  {line.map((piece) => {
+                    const i = n++;
+                    const mark = 'mark' in piece ? piece.mark : null;
+                    return (
+                      <span
+                        key={i}
+                        className={`wm-piece${mark ? ` is-mark is-${mark}` : ''}`}
+                        data-at={piece.at}
+                        style={{ '--at': piece.at, '--i': i } as React.CSSProperties}
+                      >
+                        <span>{mark === 'beans' ? <Glyph id="beans" /> : mark === 'blaze' ? <Glyph id="blaze" /> : piece.ch}</span>
+                      </span>
+                    );
+                  })}
+                </span>
+              ))}
+            </h1>
+          </div>
+        </div>
         <div className="sky" aria-hidden="true">
           <span className="sun" />
           <i /><i /><i /><i />
         </div>
         <Yard headroom={headroom} footroom={0.15} park={park} onElsewhere={touchSky} />
-        {/* Between the sky and the park: in front of the sun, behind the hills. */}
-        <div className="hero-copy" ref={copy}>
-          <h1 className="wordmark" aria-label="Beans, Boots & Blaze">
-            {LINES.map((line, l) => (
-              <span key={l} className="wm-line" aria-hidden="true">
-                {line.map((piece) => {
-                  const i = n++;
-                  const mark = 'mark' in piece ? piece.mark : null;
-                  return (
-                    <span
-                      key={i}
-                      className={`wm-piece${mark ? ` is-mark is-${mark}` : ''}`}
-                      data-at={piece.at}
-                      style={{ '--at': piece.at, '--i': i } as React.CSSProperties}
-                    >
-                      <span>{mark === 'beans' ? <Glyph id="beans" /> : mark === 'blaze' ? <Glyph id="blaze" /> : piece.ch}</span>
-                    </span>
-                  );
-                })}
-              </span>
-            ))}
-          </h1>
-        </div>
         {remote}
       </div>
     </section>

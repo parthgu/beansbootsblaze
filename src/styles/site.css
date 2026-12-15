@@ -168,14 +168,33 @@ main {
 
 .hero {
   position: relative;
-  clip-path: inset(0);
+  /* Keeps the scallops of the block below in front of the park. */
+  isolation: isolate;
+  /* One screen, with the browser's bars showing, so nothing moves when they slide away.
+     On a phone the script in Hero.tsx sets this in pixels instead, for the browsers that
+     change even this as you scroll. Everything in here that goes by the height of the
+     screen goes by this. */
+  --screen: 100svh;
+}
+/* What the browser itself says one screen is, for that script to read. */
+.hero-probe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 100svh;
+  visibility: hidden;
+  pointer-events: none;
 }
 .hero-stage {
   position: relative;
-  height: 100svh;
+  height: var(--screen);
   min-height: 600px;
   max-height: 1300px;
+  /* `clip` rather than `hidden`, where the browser knows it: `hidden` would make this the
+     thing the title holds still against, and it would scroll away with the park. */
   overflow: hidden;
+  overflow: clip;
   /* The sky. The meadow is drawn over it and runs off the bottom of the screen. */
   background: linear-gradient(180deg, var(--butter) 0%, #ffdf66 38%, var(--butter-soft) 70%);
 }
@@ -234,18 +253,25 @@ main {
 }
 
 /* The title stays exactly where it is while the page scrolls, and the park slides up over
-   it. It is pinned to the window but only shows through the hero (that is what the hero's
-   clip-path is for), and it sits behind the park, whose canvas is see-through where there
-   is sky. No script involved, so it cannot lag behind the scroll. */
+   it. It hangs from a holder with no height that sticks to the top of the window for as
+   long as the park's window is on screen, and it sits behind the park, whose canvas is
+   see-through where there is sky. No script involved, so it cannot lag behind the scroll.
+   Sticking rather than being fixed to the window matters at the very top: pull the page
+   down past its start and the title comes down with the park instead of staying behind. */
 .hero .yard {
   z-index: 2;
 }
 
-.hero-copy {
-  position: fixed;
+.hero-pin {
+  position: sticky;
   z-index: 1;
+  top: 0;
+  height: 0;
+}
+.hero-copy {
+  position: absolute;
   inset: 0 0 auto;
-  padding: clamp(5.4rem, 4.6rem + 3vh, 7.2rem) 1rem 0.5rem;
+  padding: clamp(5.4rem, 4.6rem + var(--screen) * 0.03, 7.2rem) 1rem 0.5rem;
   text-align: center;
   pointer-events: none;
 }
@@ -279,7 +305,7 @@ main {
       transform-origin: 50% 0;
       animation: wm-shrink linear both;
       animation-timeline: scroll(root block);
-      animation-range: 0 var(--shrink-over, 32vh);
+      animation-range: 0 calc(var(--screen) * var(--shrink-over, 0.32));
     }
   }
 }
@@ -344,7 +370,7 @@ main {
     align-items: center;
     gap: 0;
     /* Three lines deep, so it has further to go. */
-    --shrink-over: 44vh;
+    --shrink-over: 0.44;
     font-size: clamp(3.8rem, 22.5vw, 7.2rem);
     line-height: 0.92;
   }
