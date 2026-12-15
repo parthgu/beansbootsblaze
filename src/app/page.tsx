@@ -3,8 +3,9 @@ import { DogPortrait } from '../components/DogPortrait';
 import { Hero } from '../components/Hero';
 import { Latest } from '../components/Latest';
 import { DOGS } from '../data/dogs';
+import { getPhotos } from '../lib/photo-store';
 
-export default function HomePage() {
+export default async function HomePage() {
   return (
     <>
       <Hero />
@@ -30,7 +31,7 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <Latest />
+      <Latest photos={await getPhotos()} />
     </>
   );
 }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { DOG_BY_ID } from '../data/dogs';
-import { PHOTOS, alt, onThisDay, src, srcSet, type Photo } from '../data/photos';
+import { alt, onThisDay, src, srcSet, type Photo } from '../data/photos';
 import { Viewer } from './PhotoWall';
 
 /**
@@ -11,12 +11,12 @@ import { Viewer } from './PhotoWall';
  * with the newest photos; once it is open it checks today's date and, if there are
  * photos from this day in other years, hangs those out instead.
  */
-export function Latest() {
+export function Latest({ photos }: { photos: Photo[] }) {
   const [memories, setMemories] = useState<Photo[]>([]);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => setMemories(onThisDay()), []);
+  useEffect(() => setMemories(onThisDay(photos)), [photos]);
 
-  const strip = memories.length ? memories : PHOTOS.slice(0, 8);
+  const strip = memories.length ? memories : photos.slice(0, 8);
   if (!strip.length) return null;
   const index = open ? strip.findIndex((p) => p.id === open) : -1;
 
@@ -25,7 +25,7 @@ export function Latest() {
       <h2>{memories.length ? 'On this day.' : 'Fresh off the camera roll.'}</h2>
       <Clothesline photos={strip} onOpen={setOpen} />
       <Link href="/photos" className="button">
-        See all {PHOTOS.length} photos
+        See all {photos.length} photos
       </Link>
       {index >= 0 && (
         <Viewer

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Photos } from '../../components/PhotosPage';
+import { getPhotos } from '../../lib/photo-store';
 
 export const metadata: Metadata = {
   title: 'Photos',
@@ -7,6 +8,6 @@ export const metadata: Metadata = {
   alternates: { canonical: '/photos' },
 };
 
-export default function PhotosRoute() {
-  return <Photos />;
+export default async function PhotosRoute() {
+  return <Photos photos={await getPhotos()} />;
 }

@@ -27,25 +27,42 @@ npm run build      # type-checks and builds every page ahead of time
 npm run start      # serves that build
 ```
 
-## Adding photos
+## Photos
 
-Drop originals into `photos/` in a folder named for who is in them
-(`photos/beans/`, `photos/beans+boots/`, `photos/all/`), then:
+Family add photos from the site itself: the "Add photos" link at the bottom of
+every page goes to `/family`, which asks them to sign in with Google. Anyone
+whose address is on the family list can add photos, say which dogs are in each,
+and take a photo down again. Nobody else gets past the sign-in button, and the
+server checks the list again on every upload and every removal.
 
-```sh
-npm run photos
-```
+Phone photos carry the exact coordinates of where they were taken, so a photo
+is redrawn in the browser before it is sent: only the picture and the date it
+was taken leave the device. The server then re-encodes it at three sizes (so
+phones get small files) with all metadata removed.
 
-That writes resized copies to `public/photos/` (three sizes each, so phones
-get small files) and updates `src/data/photos.json`. Commit both.
+The photos are kept in a [Vercel Blob](https://vercel.com/docs/vercel-blob)
+store, not in this repo. A new photo is on the site a few seconds after it is
+sent; the gallery pages are still built once and rebuilt only when a photo is
+added or removed.
 
-The originals are never committed. Phone photos carry the exact coordinates of
-where they were taken, and this repo is public, so `photos/` is git-ignored and
-the published copies have all metadata removed. A photo only gets a place name
-if you have named that place in `photos/places.json`; see
-[`photos/README.md`](photos/README.md) for that and for captions.
+### Settings
 
-iPhone `.heic` files work on a Mac (the script converts them with `sips`).
+Set these on the Vercel project (and in `.env.local` to sign in on your own
+machine):
+
+| | |
+| --- | --- |
+| `FAMILY_EMAILS` | The Google addresses allowed to add photos, with commas between them. Taking one off locks that person out at once. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From a Google Cloud "Web application" OAuth client whose redirect URIs are `https://beansbootsblaze.com/auth/callback` and `http://localhost:5183/auth/callback`. |
+| `SESSION_SECRET` | Any long random string (32 characters or more). It signs the cookie that remembers who is signed in; changing it signs everyone out. |
+
+The Blob store's own settings are added by Vercel when the store is connected
+to the project.
+
+With no Blob store settings on your machine, `npm run dev` keeps photos in
+`public/photos/` (git-ignored) instead, so uploading can be tried out without
+touching the real ones. If `.env.local` does have them (after `vercel env pull`,
+say), your machine reads and writes the real store.
 
 ## Where things are
 
@@ -58,9 +75,11 @@ iPhone `.heic` files work on a Mac (the script converts them with `sips`).
 | `src/play/playground.ts` | Camera, dragging and throwing, speech bubbles. |
 | `src/play/audio.ts` | The park's sounds. The sound switch and the synthesiser they are built from are in `src/lib/sfx.ts`. |
 | `src/styles/base.css` | The colours and the two fonts. Each dog has one colour and one mark (a bean, a boot, a flame), used everywhere. |
-| `src/app/` | The routes: home, `/photos`, one page per dog. |
+| `src/app/` | The routes: home, `/photos`, one page per dog, and `/family` for adding photos. |
 | `src/components/` | What those pages are made of. |
-| `scripts/ingest.mjs` | The photo pipeline. |
+| `src/lib/photo-store.ts` | Where photos are kept, and how one is resized and published. |
+| `src/lib/family.ts`, `src/lib/google.ts` | Who counts as family, and signing in with Google. |
+| `src/lib/shrink.ts` | What happens to a photo in the browser before it is sent. |
 | `scripts/portraits.mjs` | Draws the dog portraits to image files. |
 
 While `npm run dev` is running, `/lab` shows every dog in every pose, which is

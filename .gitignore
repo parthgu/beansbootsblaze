@@ -6,8 +6,8 @@ next-env.d.ts
 .DS_Store
 *.local
 
-# Original photos stay on your machine: they carry exact GPS coordinates.
-# Only the resized, metadata-stripped copies in public/photos are published.
-photos/*
-!photos/README.md
+# Original photos never belong in this repo: they carry exact GPS coordinates.
+/photos/
+# Photos uploaded while running the site on your own machine. The real ones are in a Blob store.
+/public/photos/
 .env*

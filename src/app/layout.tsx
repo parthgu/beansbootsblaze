@@ -39,9 +39,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </Link>
             ))}
           </nav>
-          <a className="footer-by" href={MADE_BY.url}>
-            Made by {MADE_BY.name}
-          </a>
+          <div className="footer-links">
+            <Link href="/family">Add photos</Link>
+            <a href={MADE_BY.url}>Made by {MADE_BY.name}</a>
+          </div>
         </footer>
       </body>
     </html>
