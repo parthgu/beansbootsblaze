@@ -7,6 +7,9 @@ body:has(.dog-page.is-blaze) { background: var(--blaze); }
 
 main {
   min-height: 70vh;
+  /* A few things run to the edges of the window (the washing lines, the band of photos);
+     this stops them ever widening the page. */
+  overflow-x: clip;
 }
 
 /* ---------- Chunky things ---------- */
@@ -397,9 +400,16 @@ main {
   }
 }
 
+/* Going from a card to that dog's page, the dog itself travels: it grows out of the card
+   and lands at the top of the page, with a little bounce. */
+::view-transition-group(.dog-morph) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
 /* ---------- Home: the latest photos ---------- */
 
-.latest .wall {
+.latest .washing {
   margin-top: clamp(2rem, 4vw, 3.5rem);
 }
 .latest .button {
@@ -408,39 +418,99 @@ main {
 
 /* ---------- Photos ---------- */
 
-/* A photo is a print with a white border. On a wall they are all cut to one shape and lie
-   a little crooked, as if someone dealt them out; each straightens up when you reach for it. */
-.wall {
-  list-style: none;
-  margin: 0 auto;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(1rem, 2.4vw, 1.75rem);
+/* A photo is a print with a white border. On a wall they are all cut to one shape and
+   pegged out on washing lines that run off both sides of the window, each hanging a little
+   crooked and stirring in the breeze. Reach for one and it swings.
+
+   The lines are a repeating background, so they need to know how far apart the rows are.
+   That is worked out here from the width of the wall (100cqw) and the number of prints
+   across, so the two can never drift apart. */
+.washing {
+  --across: 4;
+  --gap: clamp(1rem, 2.4vw, 1.75rem);
+  --row-gap: clamp(1.75rem, 3.4vw, 2.75rem);
+  /* How far the top of a print hangs below its line. */
+  --drop: 1.1rem;
+  container-type: inline-size;
 }
-.wall[data-across='3'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.washing[data-across='3'] {
+  --across: 3;
   max-width: 62rem;
+  margin-inline: auto;
+}
+.wall {
+  /* One print's width; its height is that times 5/4, less a sliver for its border. */
+  --print: calc((100cqw - (var(--across) - 1) * var(--gap)) / var(--across));
+  --row: calc(var(--drop) + var(--print) * 1.25 - 0.2rem + var(--row-gap));
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  gap: var(--row-gap) var(--gap);
+  /* As wide as the window, with the prints kept to the middle of it. */
+  margin: 0 calc(50% - 50vw);
+  padding: 0 calc(50vw - 50%);
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 0.3rem,
+    var(--white) 0.3rem 0.55rem,
+    rgb(28 49 104 / 0.14) 0.55rem 0.68rem,
+    transparent 0.68rem var(--row)
+  );
 }
 .wall li {
+  position: relative;
+  padding-top: var(--drop);
+  /* Hung from the line, so that is what it turns about. */
+  transform-origin: 50% 0.4rem;
   rotate: var(--tilt, 1deg);
-  transition: rotate 0.35s var(--bounce), scale 0.35s var(--bounce);
+  animation: sway 4.5s ease-in-out infinite alternate;
 }
-.wall li:hover,
-.wall li:focus-within {
-  rotate: 0deg;
-  scale: 1.05;
+.wall li:nth-child(3n + 1) { animation-delay: -1.6s; }
+.wall li:nth-child(3n + 2) { animation-delay: -3.1s; animation-duration: 5.4s; }
+/* The peg. */
+.wall li::before {
+  content: '';
+  position: absolute;
   z-index: 1;
+  left: 50%;
+  top: -0.15rem;
+  width: 0.75rem;
+  height: 1.9rem;
+  margin-left: -0.375rem;
+  border-radius: 0.3rem;
+  background: var(--sun);
+  box-shadow: inset 0 -0.3rem 0 var(--sun-deep);
+}
+@keyframes sway {
+  from { rotate: calc(var(--tilt, 1deg) - 0.9deg); }
+  to { rotate: calc(var(--tilt, 1deg) + 0.9deg); }
+}
+@keyframes swing {
+  0% { rotate: var(--tilt, 1deg); }
+  25% { rotate: 5deg; }
+  50% { rotate: -3.5deg; }
+  75% { rotate: 1.5deg; }
+  100% { rotate: 0deg; }
+}
+@media (hover: hover) {
+  .wall li:hover {
+    z-index: 1;
+    animation: swing 0.9s ease-out both;
+  }
+}
+.wall li:focus-within {
+  z-index: 1;
+  animation: swing 0.9s ease-out both;
 }
 @media (max-width: 900px) {
-  .wall {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .washing {
+    --across: 3;
   }
 }
 @media (max-width: 560px) {
-  .wall,
-  .wall[data-across='3'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .washing,
+  .washing[data-across='3'] {
+    --across: 2;
   }
 }
 
@@ -506,6 +576,9 @@ main {
 }
 
 .viewer figure {
+  /* Follows a finger while it swipes; see Viewer in PhotoWall.tsx. */
+  transition: translate 0.2s var(--bounce);
+  touch-action: none;
   margin: 0;
   display: grid;
   justify-items: center;
@@ -773,12 +846,18 @@ main {
   font-weight: 800;
 }
 
-/* ---------- Bentos ---------- */
-
-/* The sideways band runs to the edges of the window; this stops it widening the page. */
-body:has(.photos-page) main {
-  overflow-x: clip;
+/* One chapter per year, newest first, each under its year in toy letters. */
+.year + .year {
+  margin-top: clamp(3rem, 6vw, 5rem);
 }
+.year h2 {
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+  padding-bottom: 0.1em;
+  font-size: clamp(3rem, 1.6rem + 6vw, 6.5rem);
+  text-align: center;
+}
+
+/* ---------- Bentos ---------- */
 
 .photos-page {
   --gap: 1rem;
@@ -906,6 +985,9 @@ body:has(.photos-page) main {
 @media (prefers-reduced-motion: reduce) {
   .wall li,
   .wall li:hover,
+  .wall li:focus-within {
+    animation: none;
+  }
   .tile .wall-photo:hover,
   .tile .wall-photo:focus-visible {
     rotate: none;

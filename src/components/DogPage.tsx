@@ -1,7 +1,7 @@
 import { DOGS, DOG_BY_ID, type DogId, type DogMind } from '../data/dogs';
 import { PHOTOS } from '../data/photos';
 import { DogCard } from './DogCard';
-import { DogPortrait } from './DogPortrait';
+import { DogPlay } from './DogPlay';
 import { Paw } from './Paw';
 import { PhotoWall } from './PhotoWall';
 
@@ -73,7 +73,7 @@ export function DogPage({ id }: { id: DogId }) {
       <section className="dog-hero">
         <Motif id={id} />
         <h1 className="toy">{dog.name}</h1>
-        <DogPortrait id={id} kind="page" />
+        <DogPlay id={id} name={dog.name} />
         <p className="dog-tagline">{dog.tagline}</p>
       </section>
 

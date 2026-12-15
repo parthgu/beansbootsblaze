@@ -9,8 +9,10 @@ toy around and they will follow it, throw it and they will fetch it, drop the
 rope between two of them and they will fight over it, pick a dog up and carry
 it, set off the fire hydrant, point out the squirrel in the tree, and ring the
 doorbell to ruin everything. The rest of the site is their
-photos, sortable by who is in them and when they were taken, plus a page for
-each dog dressed up as its name.
+photos, a year at a time and sortable by who is in them and when they were
+taken, plus a page for each dog dressed up as its name. On its own page a dog
+is live: it watches the pointer, likes being petted, and will sit, lie down,
+stand up, bow, spin, shake, nap and speak when asked.
 
 ## Running it
 
@@ -50,6 +52,8 @@ iPhone `.heic` files work on a Mac (the script converts them with `sips`).
 | `src/play/dogRig.ts` | Builds a dog out of voxels and animates it. |
 | `src/play/yard.ts` | The scenery. |
 | `src/play/playground.ts` | Camera, dragging and throwing, speech bubbles. |
+| `src/play/dogStage.ts` | The live dog on each dog's page, and its tricks. |
+| `src/play/portrait.ts` | One dog on a cushion: the scene behind both the portraits and the live dog. |
 | `src/app/` | The routes: home, `/photos`, one page per dog. |
 | `src/components/` | What those pages are made of. |
 | `scripts/ingest.mjs` | The photo pipeline. |
@@ -82,7 +86,8 @@ and a `mind`:
 | `reaction` | Seconds before the doorbell registers. |
 
 The `mind` numbers from 0 to 1 also show on each dog's page, scored out of five
-paws, so a dog's page always matches how it behaves in the park.
+paws, so a dog's page always matches how it behaves in the park. The live dog on
+that page uses them too: a barkier dog has more to say when told to speak.
 
 ## How it looks
 
@@ -97,6 +102,8 @@ chunky as a toy.
   squash when pressed.
 - **Big type goes behind the dogs.** The park's roof and trees stand in front of
   the heading on the home page, and each dog sits in front of its own name.
+- **Photos hang on washing lines.** On the home page and the dog pages the
+  prints are pegged out across the yard and stir in the breeze.
 - **Every page ends on the lawn**, with the three of them sitting on it.
 
 Headings are Bagel Fat One and everything else is Nunito. The colours are at the
@@ -107,8 +114,10 @@ the park.
 ## How it stays fast
 
 - Every page is built ahead of time and served as plain files from a CDN.
-- The 3D park (and three.js with it) only loads on the home page, after the
-  heading has painted. No other page downloads any 3D code.
+- The 3D park (and three.js with it) loads on the home page after the heading
+  has painted. A dog's page shows its portrait first, a small image, and only
+  then fetches the 3D code and brings the same dog to life in its place. The
+  photos page downloads no 3D code at all.
 - Photos and portraits are named after their contents and cached for a year.
   Change a picture and its address changes with it.
 - Fonts are served from the site itself, not from Google.

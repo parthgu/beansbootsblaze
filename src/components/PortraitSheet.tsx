@@ -1,25 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { DOGS, type DogId } from '../data/dogs';
-import { portrait, type PortraitPose } from '../play/portrait';
-
-/** `pack` is the picture on a dog's card; `page` is the one at the top of its own page. */
-// Every dog gets the same cream cushion: it sits well on all three of their colours and on the grass.
-const CUSHION = '#f1dfbf';
-
-export const PORTRAIT_LOOKS: Record<'pack' | 'page', Record<DogId, { pose: PortraitPose; cushion: string }>> = {
-  pack: {
-    beans: { pose: 'sit', cushion: CUSHION },
-    boots: { pose: 'lie', cushion: CUSHION },
-    blaze: { pose: 'bow', cushion: CUSHION },
-  },
-  page: {
-    beans: { pose: 'bow', cushion: CUSHION },
-    boots: { pose: 'stand', cushion: CUSHION },
-    blaze: { pose: 'sit', cushion: CUSHION },
-  },
-};
+import { DOGS } from '../data/dogs';
+import { PORTRAIT_LOOKS, portrait } from '../play/portrait';
 
 /**
  * Every portrait, drawn live from the same models as the park. `npm run portraits` opens

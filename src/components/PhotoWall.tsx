@@ -11,7 +11,10 @@ interface WallProps {
   onOpenChange?: (id: string | null) => void;
 }
 
-/** A wall of photos. Clicking one opens it large, with arrows to walk through the rest. */
+/**
+ * A wall of photos, pegged out on washing lines across the yard. Clicking one opens it
+ * large, with arrows to walk through the rest.
+ */
 export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
   const [local, setLocal] = useState<string | null>(null);
   const current = open !== undefined ? open : local;
@@ -28,30 +31,33 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
 
   return (
     <>
-      <ul className="wall" data-across={across}>
-        {photos.map((photo, i) => (
-          <li key={photo.id} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` } as React.CSSProperties}>
-            <button type="button" className="wall-photo" onClick={() => setCurrent(photo.id)}>
-              <img
-                src={src(photo, 800)}
-                srcSet={srcSet(photo, 800)}
-                sizes={`(max-width: 560px) 50vw, (max-width: 900px) 33vw, ${across === 3 ? 400 : 300}px`}
-                alt={alt(photo)}
-                width={photo.w}
-                height={photo.h}
-                loading="lazy"
-                decoding="async"
-                style={{ backgroundColor: photo.color }}
-              />
-              <span className="wall-dots" aria-hidden="true">
-                {photo.dogs.map((d) => (
-                  <i key={d} style={{ background: DOG_BY_ID[d].accent }} />
-                ))}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* The lines are drawn by CSS from the width of this box: see `.washing` in site.css. */}
+      <div className="washing" data-across={across}>
+        <ul className="wall">
+          {photos.map((photo, i) => (
+            <li key={photo.id} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` } as React.CSSProperties}>
+              <button type="button" className="wall-photo" onClick={() => setCurrent(photo.id)}>
+                <img
+                  src={src(photo, 800)}
+                  srcSet={srcSet(photo, 800)}
+                  sizes={`(max-width: 560px) 50vw, (max-width: 900px) 33vw, ${across === 3 ? 400 : 300}px`}
+                  alt={alt(photo)}
+                  width={photo.w}
+                  height={photo.h}
+                  loading="lazy"
+                  decoding="async"
+                  style={{ backgroundColor: photo.color }}
+                />
+                <span className="wall-dots" aria-hidden="true">
+                  {photo.dogs.map((d) => (
+                    <i key={d} style={{ background: DOG_BY_ID[d].accent }} />
+                  ))}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       {index >= 0 && (
         <Viewer
           photo={photos[index]}
@@ -91,6 +97,38 @@ export function Viewer({ photo, index, count, onClose, onStep }: ViewerProps) {
     return () => window.removeEventListener('keydown', key);
   }, [onStep]);
 
+  // On a touch screen: swipe sideways for the next or the last photo, or flick down to close.
+  // The photo follows the finger, so it is clear something is happening before you let go.
+  const figure = useRef<HTMLElement>(null);
+  const from = useRef<{ x: number; y: number } | null>(null);
+  const drag = (dx: number, dy: number) => {
+    if (!figure.current) return;
+    const held = dx !== 0 || dy !== 0;
+    figure.current.style.translate = held ? `${dx}px ${dy}px` : '';
+    // Stuck to the finger while it is down; let go and it springs back (see .viewer figure).
+    figure.current.style.transition = held ? 'none' : '';
+  };
+  const touchStart = (e: React.TouchEvent) => {
+    from.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  };
+  const touchMove = (e: React.TouchEvent) => {
+    if (!from.current) return;
+    const dx = e.touches[0].clientX - from.current.x;
+    const dy = e.touches[0].clientY - from.current.y;
+    // Follow whichever way the finger is mostly going, and only downwards for closing.
+    if (Math.abs(dx) > Math.abs(dy)) drag(dx, 0);
+    else drag(0, Math.max(0, dy));
+  };
+  const touchEnd = (e: React.TouchEvent) => {
+    if (!from.current) return;
+    const dx = e.changedTouches[0].clientX - from.current.x;
+    const dy = e.changedTouches[0].clientY - from.current.y;
+    from.current = null;
+    drag(0, 0);
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) && count > 1) onStep(dx < 0 ? 1 : -1);
+    else if (dy > 90 && dy > Math.abs(dx)) ref.current?.close();
+  };
+
   const details = [niceDate(photo), photo.place].filter(Boolean).join(' · ');
 
   return (
@@ -101,8 +139,15 @@ export function Viewer({ photo, index, count, onClose, onStep }: ViewerProps) {
       onClick={(e) => {
         if (e.target === ref.current) ref.current?.close();
       }}
+      onTouchStart={touchStart}
+      onTouchMove={touchMove}
+      onTouchEnd={touchEnd}
+      onTouchCancel={() => {
+        from.current = null;
+        drag(0, 0);
+      }}
     >
-      <figure>
+      <figure ref={figure}>
         <img
           key={photo.id}
           src={src(photo, 1600)}
