@@ -27,11 +27,17 @@ export class Sounds {
           .catch(() => null),
       );
     }
+    // Sound may have been woken by a press elsewhere on the site, long before the park is touched.
+    sfx.whenUnlocked(() => this.decode());
   }
 
   /** Browsers only allow sound after a click or tap; call this from one. */
   unlock() {
     sfx.unlock();
+  }
+
+  /** Turn the downloaded files into something playable. Needs sound to be allowed first. */
+  private decode() {
     if (this.decoding || !sfx.ctx) return;
     this.decoding = true;
     for (const [id, file] of this.files) {

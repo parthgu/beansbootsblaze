@@ -22,6 +22,9 @@ class Sfx {
   private off = false;
   private read = false;
   private listeners = new Set<() => void>();
+  private armed = false;
+  private unlockedAt = 0;
+  private waiting: (() => void)[] = [];
 
   // ---- The switch ------------------------------------------------------------
 
@@ -55,15 +58,40 @@ class Sfx {
     };
   };
 
+  /**
+   * Browsers refuse to make a sound until the visitor has clicked, tapped or pressed a key
+   * somewhere on the page; moving the mouse does not count. This listens for the first
+   * such press anywhere on the site and wakes the sound up with it, so that by the time
+   * anyone reaches for the title or the park, they are usually already allowed to be heard.
+   */
+  arm() {
+    if (this.armed || typeof window === 'undefined') return;
+    this.armed = true;
+    const wake = () => this.unlock();
+    for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) {
+      window.addEventListener(type, wake, { capture: true, passive: true });
+    }
+  }
+
+  /** Run this once sound is allowed: now if it already is, otherwise at the first press. */
+  whenUnlocked(run: () => void) {
+    if (this.ctx) run();
+    else this.waiting.push(run);
+  }
+
   /** Browsers only allow sound after a click or tap; call this from one. */
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state === 'suspended') {
+        this.unlockedAt = performance.now();
+        void this.ctx.resume();
+      }
       return;
     }
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     this.ctx = new Ctor();
+    this.unlockedAt = performance.now();
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.5;
     this.master.connect(this.ctx.destination);
@@ -73,11 +101,15 @@ class Sfx {
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     this.shaper = new Float32Array(1024);
     for (let i = 0; i < 1024; i++) this.shaper[i] = Math.tanh(((i / 1023) * 2 - 1) * 3.2);
+    for (const run of this.waiting.splice(0)) run();
   }
 
   /** The current time on the audio clock, or null if nothing should be heard right now. */
   now(): number | null {
-    if (!this.ctx || !this.master || this.muted || this.ctx.state !== 'running') return null;
+    if (!this.ctx || !this.master || this.muted) return null;
+    // A context takes a moment to start after the press that woke it. Whatever that same
+    // press wanted to play should still be heard, so the first half second is let through.
+    if (this.ctx.state !== 'running' && performance.now() - this.unlockedAt > 500) return null;
     return this.ctx.currentTime;
   }
 

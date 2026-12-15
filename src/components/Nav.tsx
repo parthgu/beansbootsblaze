@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
 import { DOGS } from '../data/dogs';
+import { sfx } from '../lib/sfx';
 import { Glyph } from './Glyph';
 import { Paw } from './Paw';
 
@@ -10,6 +12,10 @@ import { Paw } from './Paw';
 export function Nav() {
   const path = usePathname().replace(/\/+$/, '') || '/';
   const here = (to: string) => (path === to ? ('page' as const) : undefined);
+
+  // The navigation is on every page, so it is where the site starts listening for the first
+  // press that lets the home page make a sound. Nothing here makes one itself.
+  useEffect(() => sfx.arm(), []);
 
   return (
     <header className="nav">
