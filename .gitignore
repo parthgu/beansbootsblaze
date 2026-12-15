@@ -10,3 +10,4 @@ next-env.d.ts
 # Only the resized, metadata-stripped copies in public/photos are published.
 photos/*
 !photos/README.md
+.env*
