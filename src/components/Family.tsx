@@ -23,6 +23,24 @@ interface Pick {
 
 let nextKey = 0;
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Sends one photo, and has two more goes if the request does not arrive or the server trips up.
+ * Trying again is safe: the server recognises a picture it already has and does not add it twice.
+ */
+async function post(body: FormData): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch('/family/upload', { method: 'POST', body });
+      if (response.status < 500 || attempt === 3) return response;
+    } catch (error) {
+      if (attempt === 3) throw error;
+    }
+    await wait(attempt * 1500);
+  }
+}
+
 /** Choose photos, say who is in each, send them. */
 export function Uploader() {
   const router = useRouter();
@@ -32,6 +50,8 @@ export function Uploader() {
   const [nudged, setNudged] = useState(false);
   const [added, setAdded] = useState(0);
   const previews = useRef(new Set<string>());
+  /** Photos are got ready one after another. A phone opening forty large photos at once runs out of memory. */
+  const line = useRef<Promise<unknown>>(Promise.resolve());
 
   // Previews are held by the browser until let go of.
   useEffect(() => {
@@ -53,13 +73,15 @@ export function Uploader() {
     for (const file of files) {
       const key = `pick-${nextKey++}`;
       setPicks((now) => [...now, { key, dogs: [], state: 'shrinking' }]);
-      shrink(file).then(
-        ({ blob, date }) => {
-          const preview = URL.createObjectURL(blob);
-          previews.current.add(preview);
-          change(key, { state: 'ready', blob, date, preview });
-        },
-        () => change(key, { state: 'stuck', why: `${file.name} could not be opened as a photo.` }),
+      line.current = line.current.then(() =>
+        shrink(file).then(
+          ({ blob, date }) => {
+            const preview = URL.createObjectURL(blob);
+            previews.current.add(preview);
+            change(key, { state: 'ready', blob, date, preview });
+          },
+          () => change(key, { state: 'stuck', why: `${file.name} could not be opened as a photo.` }),
+        ),
       );
     }
   };
@@ -87,7 +109,7 @@ export function Uploader() {
         body.set('photo', pick.blob!, 'photo.jpg');
         body.set('dogs', pick.dogs.join(','));
         body.set('date', pick.date!);
-        const response = await fetch('/family/upload', { method: 'POST', body });
+        const response = await post(body);
         if (!response.ok) {
           const { error } = (await response.json().catch(() => ({}))) as { error?: string };
           throw new Error(response.status === 401 ? 'You have been signed out. Reload the page and sign in again.' : (error ?? 'That did not work.'));
@@ -97,7 +119,8 @@ export function Uploader() {
       } catch (error) {
         change(pick.key, {
           state: 'stuck',
-          why: error instanceof Error && error.message !== 'Failed to fetch' ? error.message : 'Could not reach the site. Try again.',
+          // A request that never arrived is a TypeError, worded differently by every browser.
+          why: error instanceof Error && !(error instanceof TypeError) ? error.message : 'Could not reach the site.',
         });
       }
     }
