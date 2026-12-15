@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Boot } from './Boot';
 import { DogPortrait } from './DogPortrait';
+import { Doodle } from './Doodle';
+import { LastSeen } from './LastSeen';
 import { Paw } from './Paw';
 import { PhotoWall } from './PhotoWall';
 import { DOGS, DOG_BY_ID, type DogId } from '../data/dogs';
@@ -13,28 +15,28 @@ const PHOTOS_TITLE: Record<DogId, string> = {
   blaze: 'Caught on camera, briefly.',
 };
 
-// Four paws, four boots: one stands on each of her fact cards.
-const BOOT_RACK: { kind: 'rain' | 'snow'; color: string; trim?: string }[] = [
-  { kind: 'rain', color: '#ffcf3f', trim: '#fff6d6' },
-  { kind: 'snow', color: '#e8588f', trim: '#8d2552' },
-  { kind: 'rain', color: '#5fa8ee', trim: '#e3f1ff' },
-  { kind: 'snow', color: '#9b7be0', trim: '#4f3a8a' },
-];
-
-// left %, top %, size px, turn deg
-const FLOATING_BOOTS: [number, number, number, number][] = [
-  [3, 14, 96, -18], [15, 68, 64, 24], [27, 18, 58, 14], [45, 10, 72, -26], [52, 80, 88, 12],
-  [66, 14, 60, 30], [80, 76, 70, -14], [91, 22, 84, 16], [94, 66, 56, -32], [36, 88, 54, -8],
-];
-
-const BEAN_COLORS = ['#58a85c', '#f2a23a', '#e8588f', '#8a5a36', '#f6d04d', '#6aa9e9'];
-// left %, top %, size px, turn deg
+const BEAN_COLORS = ['#ffd84d', '#ff9cbf', '#ffffff', '#d3c9ff', '#ff7a59', '#8ec5ff'];
+// left %, top %, size px, turn deg. They keep clear of the links (top right) and the notes round the dog.
 const BEANS: [number, number, number, number][] = [
-  [3, 13, 92, -30], [12, 70, 58, 40], [7, 88, 104, 12], [24, 22, 50, 80], [33, 84, 70, -50],
-  [45, 9, 62, 20], [60, 90, 54, 64], [69, 11, 96, -18], [80, 78, 76, 36], [91, 30, 56, -70],
-  [95, 86, 92, 8], [86, 5, 46, 50], [49, 96, 80, -24], [1, 44, 52, 60],
+  [3, 15, 92, -30], [13, 74, 58, 40], [6, 90, 104, 12], [27, 10, 50, 80], [36, 88, 70, -50],
+  [47, 7, 62, 20], [60, 92, 54, 64], [57, 14, 80, -18], [80, 86, 76, 36], [24, 97, 56, -70],
+  [95, 90, 92, 8], [38, 16, 46, 50], [50, 97, 80, -24], [1, 48, 52, 60],
 ];
 
+const BOOT_RACK: { kind: 'rain' | 'snow'; color: string; trim?: string }[] = [
+  { kind: 'rain', color: '#ffd84d', trim: '#ffffff' },
+  { kind: 'snow', color: '#d3c9ff', trim: '#231f54' },
+  { kind: 'rain', color: '#ffffff', trim: '#ffd84d' },
+  { kind: 'snow', color: '#8ec5ff', trim: '#231f54' },
+  { kind: 'rain', color: '#7dcf78', trim: '#ffffff' },
+];
+// left %, top %, size px, turn deg
+const BOOTS: [number, number, number, number][] = [
+  [3, 15, 96, -18], [13, 80, 64, 24], [27, 9, 58, 14], [45, 6, 72, -26], [52, 86, 88, 12],
+  [59, 11, 60, 30], [78, 88, 70, -14], [68, 92, 60, 16], [95, 84, 56, -32], [36, 90, 54, -8],
+];
+
+/** The things scattered behind each dog's name. All decoration: nothing here is read out. */
 function Motif({ id }: { id: DogId }) {
   if (id === 'beans') {
     return (
@@ -57,24 +59,20 @@ function Motif({ id }: { id: DogId }) {
     );
   }
   if (id === 'boots') {
-    // Boots drifting about the way beans do on Beans's page, over a trail of her white paw prints.
+    // Boots drifting about the way beans do on Beans's page, over a trail of white paw prints.
     return (
       <div className="motif motif-boots" aria-hidden="true">
         {Array.from({ length: 13 }, (_, i) => {
           const x = 2 + i * 8;
-          const y = 82 - i * 4.2 + Math.sin(i * 0.9) * 9 + (i % 2 ? 5 : -5);
+          const y = 84 - i * 4.4 + Math.sin(i * 0.9) * 9 + (i % 2 ? 5 : -5);
           return (
-            <span key={i} className="print" style={{ left: `${x}%`, top: `${y}%`, rotate: `${62 + (i % 2 ? 14 : -14)}deg`, animationDelay: `${i * 0.14}s` }}>
+            <span key={`p${i}`} className="print" style={{ left: `${x}%`, top: `${y}%`, rotate: `${62 + (i % 2 ? 14 : -14)}deg`, animationDelay: `${i * 0.14}s` }}>
               <Paw />
             </span>
           );
         })}
-        {FLOATING_BOOTS.map(([left, top, size, turn], i) => (
-          <span
-            key={i}
-            className="floater"
-            style={{ left: `${left}%`, top: `${top}%`, width: size, rotate: `${turn}deg`, animationDelay: `${-i * 0.8}s` }}
-          >
+        {BOOTS.map(([left, top, size, turn], i) => (
+          <span key={i} className="floater" style={{ left: `${left}%`, top: `${top}%`, width: size, rotate: `${turn}deg`, animationDelay: `${-i * 0.8}s` }}>
             <Boot {...BOOT_RACK[i % BOOT_RACK.length]} />
           </span>
         ))}
@@ -113,43 +111,39 @@ export function DogPage({ id }: { id: DogId }) {
   const next = DOGS[(DOGS.findIndex((d) => d.id === id) + 1) % DOGS.length];
 
   return (
-    <div className={`dog-page is-${id}`} style={{ '--accent': dog.accent } as React.CSSProperties}>
+    <div className={`dog-page is-${id}`}>
       <section className="dog-hero">
         <Motif id={id} />
-        <div className="dog-hero-inner">
+        <div className="dog-hero-in">
           <div className="dog-title">
-            <h1>{dog.name}</h1>
-            <p>{dog.tagline}</p>
+            <h1 className="big">{dog.name}</h1>
+            <p className="dog-line">{dog.tagline}</p>
+            <LastSeen id={id} />
           </div>
-          <DogPortrait id={id} kind="page" />
+          {/* The dog, labelled like a drawing in a field guide: each fact is a note with an arrow. */}
+          <div className="specimen">
+            <DogPortrait id={id} kind="page" />
+            <dl className="notes">
+              {dog.facts.map((fact) => (
+                <div key={fact.label} className="note">
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                  <Doodle name="arrow" />
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </section>
 
-      <section className="dog-facts">
-        <dl>
-          {dog.facts.map((fact, i) => (
-            <div key={fact.label}>
-              {id === 'boots' && <Boot className="fact-boot" {...BOOT_RACK[i % BOOT_RACK.length]} />}
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-          <div>
-            {id === 'boots' && <Boot className="fact-boot" {...BOOT_RACK[3]} />}
-            <dt>Photos</dt>
-            <dd>{photos.length}</dd>
-          </div>
-        </dl>
-      </section>
-
       <section className="dog-photos">
-        <h2>{PHOTOS_TITLE[id]}</h2>
+        <h2 className="big">{PHOTOS_TITLE[id]}</h2>
         {photos.length ? <PhotoWall photos={photos} /> : <p className="empty">No photos of {dog.name} yet.</p>}
       </section>
 
-      <Link href={`/${next.id}`} className="dog-next" style={{ '--accent': next.accent } as React.CSSProperties}>
-        <span>Next up</span>
-        <strong>{next.name}</strong>
+      <Link href={`/${next.id}`} className={`dog-next is-${next.id}`}>
+        <span className="big">{next.name} is next.</span>
+        <DogPortrait id={next.id} kind="pack" alt="" />
       </Link>
     </div>
   );

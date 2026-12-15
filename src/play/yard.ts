@@ -144,16 +144,17 @@ export function buildYard(): Yard {
   const hg = new VoxelGrid(24, 17, 9);
   const WALL = 0xfff6e6;
   const TRIM = 0xf3e4c8;
-  const ROOF_A = 0x5b8fe8;
-  const ROOF_B = 0x4a7bd3;
+  // Tomato, so it stands out against a blue sky.
+  const ROOF_A = 0xf2604a;
+  const ROOF_B = 0xdc4a38;
   hg.box(1, 0, 1, 22, 10, 7, WALL);
   hg.box(1, 0, 7, 22, 0, 7, TRIM);
   for (let r = 0; r < 5; r++) hg.box(0, 11 + r, r, 23, 11 + r, 8 - r, r % 2 ? ROOF_B : ROOF_A);
   // Door: recessed, with a frame and a knob.
   hg.box(7, 0, 7, 12, 8, 7, TRIM);
   hg.box(8, 0, 7, 11, 7, 7, null);
-  hg.box(8, 0, 6, 11, 7, 6, 0xf27a8a);
-  hg.box(9, 5, 6, 10, 6, 6, 0xffd9df);
+  hg.box(8, 0, 6, 11, 7, 6, 0x4b7bec);
+  hg.box(9, 5, 6, 10, 6, 6, 0xcfe0ff);
   hg.set(11, 3, 6, 0xffcf4d);
   // Window with a flower box.
   hg.box(15, 4, 7, 20, 8, 7, TRIM);

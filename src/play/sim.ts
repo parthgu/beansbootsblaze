@@ -66,6 +66,8 @@ export interface SimHooks {
   burst(kind: 'water' | 'dirt', x: number, y: number, z: number, count: number, power?: number): void;
   /** `who` is the dog making the noise, so a recording of the real dog can be used if there is one. */
   sound(name: SoundName, pitch?: number, volume?: number, who?: string): void;
+  /** Two dogs have got hold of the same toy. */
+  tugStarted?(): void;
 }
 
 // ---------------------------------------------------------------------------
@@ -1642,10 +1644,10 @@ export class World {
     this.holdTarget.set(clamp(x, YARD.minX - 4, YARD.maxX + 4), y, clamp(z, YARD.minZ - 2, YARD.maxZ + 6));
   }
 
-  /** Let go. A fast hand throws; a slow one just drops it among the dogs. */
-  letGo() {
+  /** Let go. A fast hand throws; a slow one just drops it among the dogs. Says which it was. */
+  letGo(): boolean {
     const toy = this.pointer.held;
-    if (!toy) return;
+    if (!toy) return false;
     this.pointer.held = null;
     const v = this.holdVel;
     const flat = Math.hypot(v.x, v.z);
@@ -1672,6 +1674,7 @@ export class World {
     }
     // A throw should never be met with total indifference.
     if (going === 0 && fallback) fallback.enter('chase', { toy });
+    return flat >= 14;
   }
 
   ringBell() {
@@ -1855,6 +1858,7 @@ export class World {
     holder.enter('tug', { buddy: challenger });
     challenger.enter('tug', { buddy: holder });
     this.hooks.sound('growl', 1, 0.5);
+    this.hooks.tugStarted?.();
     for (const d of this.dogs) {
       if (d === holder || d === challenger || d.asleep) continue;
       if (d.state === 'chase' || d.state === 'pursue' || (!d.busy && chance(d.mind.social))) d.enter('cheer');

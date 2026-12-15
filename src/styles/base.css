@@ -1,23 +1,46 @@
+/*
+ * The whole look, in four rules:
+ *
+ *   1. It is a sketchbook about three dogs. Everything that is not a dog or their park is
+ *      drawn with one navy felt tip: the lettering, the outlines, the arrows and doodles.
+ *   2. Colour is flat and coloured in by hand, so it never quite lines up with its outline.
+ *      Press something and its colour slides back into place.
+ *   3. The paper is lilac, cream or one of the dogs' own colours. Nothing is black.
+ *   4. The only blocky things are the dogs and their park. Nothing else moves unless you
+ *      touch it, and then only a little.
+ */
+
 :root {
-  --pink: #fce8ef;
-  --pink-deep: #f8d3df;
-  --sky: #e5f1fc;
-  --cream: #fff8ec;
+  --ink: #231f54;
+  --paper: #fff8ea;
   --white: #ffffff;
-  --blue: #3d7be0;
-  --blue-deep: #2b60c2;
-  --ink: #27447d;
-  --ink-soft: #5b76a8;
+  --lilac: #d3c9ff;
+  --lilac-deep: #b9abf7;
+  --sun: #ffd84d;
+  --grass: #a6da8c;
 
-  --display: var(--font-display), 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
-  --body: var(--font-body), ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --beans: #7dcf78;
+  --boots: #ff9cbf;
+  --blaze: #ff7a59;
 
-  --radius: 28px;
-  --shadow-soft: 0 14px 30px -18px rgb(39 68 125 / 0.45);
-  --page: min(1180px, 100% - 2.5rem);
+  --hand: var(--font-hand), 'Comic Sans MS', 'Chalkboard SE', ui-rounded, system-ui, sans-serif;
+
+  /* The pen. */
+  --line: 3px solid var(--ink);
+  /* A box drawn freehand: no two corners the same. */
+  --wobble: 28px 18px 26px 16px / 18px 26px 16px 28px;
+  --wobble-big: 44px 30px 40px 26px / 30px 42px 26px 44px;
+
+  --gutter: clamp(1rem, 4vw, 2.75rem);
+  --page: min(1240px, 100% - 2 * var(--gutter));
+  --pop: cubic-bezier(0.3, 1.7, 0.5, 1);
 
   color-scheme: light;
 }
+
+.is-beans { --dog: var(--beans); }
+.is-boots { --dog: var(--boots); }
+.is-blaze { --dog: var(--blaze); }
 
 *,
 *::before,
@@ -32,28 +55,35 @@ html {
 
 body {
   margin: 0;
-  background: var(--pink);
+  background: var(--paper);
   color: var(--ink);
-  font-family: var(--body);
-  font-size: 1.0625rem;
-  line-height: 1.55;
+  font-family: var(--hand);
+  font-size: 1.125rem;
+  font-weight: 500;
+  /* The font can be drawn neat or loose (INFM) and with its letters hopping (BNCE). */
+  font-variation-settings: 'BNCE' 0, 'INFM' 40;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
-h3 {
-  font-family: var(--display);
-  font-weight: 600;
-  color: var(--blue);
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+h3,
+p,
+dl,
+dd,
+ol,
+ul {
   margin: 0;
-  text-wrap: balance;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
 }
 
 p {
-  margin: 0;
   text-wrap: pretty;
 }
 
@@ -63,6 +93,7 @@ a {
 
 button {
   font: inherit;
+  font-variation-settings: inherit;
   color: inherit;
   cursor: pointer;
 }
@@ -73,9 +104,13 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 3px;
-  border-radius: 8px;
+  outline: 3px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+::selection {
+  background: var(--sun);
+  color: var(--ink);
 }
 
 .sr-only {
@@ -87,8 +122,143 @@ img {
   white-space: nowrap;
 }
 
+.icon,
+.doodle {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* A dog's face, cut from the same model that runs about in the park. */
+.face {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* ---------- Big lettering ---------- */
+
+.big {
+  font-family: var(--hand);
+  font-weight: 800;
+  font-variation-settings: 'BNCE' 26, 'INFM' 100;
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* A swipe of highlighter behind a word or two. */
+.hl {
+  position: relative;
+  z-index: 0;
+  white-space: nowrap;
+}
+.hl::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 48% -0.14em 2% -0.1em;
+  border-radius: 40% 60% 55% 45% / 60% 40% 60% 40%;
+  background: var(--sun);
+  rotate: -1.5deg;
+}
+
+/* ---------- Boxes and buttons ---------- */
+
+/* Drawn freehand, then coloured in a little off the lines. */
+.box {
+  border: var(--line);
+  border-radius: var(--wobble);
+  background: var(--white);
+  box-shadow: 5px 6px 0 var(--fill, var(--sun));
+}
+
+.key {
+  --off-x: 4px;
+  --off-y: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 2.9rem;
+  padding: 0.4em 1.05em;
+  border: var(--line);
+  border-radius: 22px 16px 20px 14px / 16px 20px 14px 22px;
+  background: var(--white);
+  box-shadow: var(--off-x) var(--off-y) 0 var(--fill, var(--sun));
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.15s, background-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Hover nudges the colour toward its outline; pressing puts it right on. */
+.key:hover {
+  --off-x: 2px;
+  --off-y: 3px;
+}
+.key:active,
+.key[aria-pressed='true'],
+.key[aria-current='page'],
+.key[aria-expanded='true'] {
+  --off-x: 0px;
+  --off-y: 0px;
+  background: var(--fill, var(--sun));
+}
+.key:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.key .icon {
+  width: 1.25em;
+  flex: none;
+}
+.key .face {
+  width: 1.7em;
+  flex: none;
+  margin: -0.35em 0 -0.35em -0.25em;
+}
+.key.is-sun {
+  background: var(--sun);
+  --fill: var(--white);
+}
+.key.is-big {
+  min-height: 3.4rem;
+  padding-inline: 1.3em;
+  font-size: 1.2rem;
+}
+
+.text-button {
+  min-height: 2.75rem;
+  padding: 0 0.3rem;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.text-button:disabled {
+  opacity: 0.4;
+  text-decoration: none;
+  cursor: default;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

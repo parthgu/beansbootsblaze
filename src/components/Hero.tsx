@@ -2,6 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
+import { Doodle } from './Doodle';
+import { Quest } from './Quest';
 
 // The park is the heaviest thing on the site (it brings three.js with it), so it is
 // fetched on its own after the heading has painted, and never runs on the server.
@@ -10,7 +12,7 @@ const Yard = dynamic(() => import('./Yard').then((m) => m.Yard), { ssr: false })
 export function Hero() {
   const hero = useRef<HTMLElement>(null);
   const copy = useRef<HTMLDivElement>(null);
-  const [headroom, setHeadroom] = useState(0.24);
+  const [headroom, setHeadroom] = useState(0.3);
 
   // Keep the yard clear of the heading, however the heading wraps.
   useEffect(() => {
@@ -29,13 +31,16 @@ export function Hero() {
 
   return (
     <section className="hero" ref={hero}>
-      <div className="sky" aria-hidden="true">
-        <i /><i /><i /><i />
-      </div>
       <Yard headroom={headroom} />
       <div className="hero-copy" ref={copy}>
-        <h1>Beans, Boots &amp; Blaze.</h1>
-        <p>Three dogs and a whole dog park. Throw a toy, ring the bell, pick somebody up.</p>
+        {/* A sun and two clouds, drawn in the sky behind the park. */}
+        <Doodle name="sun" className="sky-sun" />
+        <Doodle name="cloud" className="sky-cloud is-near" />
+        <Doodle name="cloud" className="sky-cloud is-far" />
+        <h1 className="big">
+          <span>Beans, Boots</span> <span>&amp; Blaze</span>
+        </h1>
+        <Quest />
       </div>
     </section>
   );

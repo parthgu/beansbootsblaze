@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Viewer } from './PhotoWall';
-import { DOGS, DOG_BY_ID, type DogId } from '../data/dogs';
-import { PHOTOS, alt, monthName, season, src, srcSet, year, type Photo } from '../data/photos';
+import { PhotoTile, Viewer } from './PhotoWall';
+import { DogFace } from './DogFace';
+import { Icon } from './Icon';
+import { DOGS, type DogId } from '../data/dogs';
+import { PHOTOS, monthName, season, year, type Photo } from '../data/photos';
 import { inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
 
 // ---------- The finer filters, all read off the date each photo was taken ----------
@@ -112,53 +114,43 @@ export function Photos() {
 
   return (
     <div className="photos-page">
-      <header className="page-head">
-        <h1>Every photo.</h1>
-        <p className="lede">Tap a name to see just them. Tap two to catch them together.</p>
-      </header>
+      <h1 className="big photos-title">
+        Every <span className="hl">photo.</span>
+      </h1>
 
-      <div className="chips" role="group" aria-label="Who is in the photo">
-        {DOGS.map((dog) => (
-          <button
-            key={dog.id}
-            type="button"
-            className="chip"
-            aria-pressed={who.includes(dog.id)}
-            style={{ '--accent': dog.accent } as React.CSSProperties}
-            onClick={() => toggleDog(dog.id)}
-          >
-            <i aria-hidden="true" />
-            {dog.name}
-          </button>
-        ))}
+      <div className="toolbar">
+        <div className="toolbar-who" role="group" aria-label="Who is in the photo">
+          {DOGS.map((dog) => (
+            <button key={dog.id} type="button" className={`key who is-${dog.id}`} aria-pressed={who.includes(dog.id)} onClick={() => toggleDog(dog.id)}>
+              <DogFace id={dog.id} />
+              {dog.name}
+            </button>
+          ))}
+        </div>
         <button
           ref={filterButton}
           type="button"
-          className="chip is-filter"
+          className="key"
           aria-expanded={filtering}
           aria-controls={panelId}
-          data-active={active > 0}
           onClick={() => setFiltering((now) => !now)}
         >
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M3 6h14M3 14h14" />
-            <circle cx="7.5" cy="6" r="2.4" />
-            <circle cx="12.5" cy="14" r="2.4" />
-          </svg>
+          <Icon name="sliders" />
           Filter
           {active > 0 && (
-            <span className="chip-count">
+            <span className="key-count">
               {active}
               <span className="sr-only"> on</span>
             </span>
           )}
         </button>
-        <button type="button" className="chip is-fetch" onClick={fetchOne} disabled={!shown.length}>
+        <button type="button" className="key is-sun toolbar-fetch" onClick={fetchOne} disabled={!shown.length}>
+          <Icon name="ball" />
           Fetch me one
         </button>
       </div>
 
-      <div id={panelId} className="filters" hidden={!filtering}>
+      <div id={panelId} className="box filters" hidden={!filtering}>
         {GROUPS.map((group) => (
           <div key={group.key} className="filter-group" role="group" aria-labelledby={`${panelId}-${group.key}`}>
             <h2 id={`${panelId}-${group.key}`}>{group.label}</h2>
@@ -167,7 +159,7 @@ export function Photos() {
                 <button
                   key={value}
                   type="button"
-                  className="chip is-small"
+                  className="key is-small"
                   aria-pressed={picked[group.key].includes(value)}
                   onClick={() => toggle(group.key, value)}
                 >
@@ -183,7 +175,7 @@ export function Photos() {
           </button>
           <button
             type="button"
-            className="chip is-done"
+            className="key is-sun"
             onClick={() => {
               setFiltering(false);
               filterButton.current?.focus();
@@ -207,8 +199,9 @@ export function Photos() {
 
       {shown.length === 0 ? (
         <div className="empty">
+          <Icon name="bone" className="empty-bone" />
           <p>No photos like that yet. Somebody should take one.</p>
-          <button type="button" className="chip" onClick={showEverything}>
+          <button type="button" className="key" onClick={showEverything}>
             Show every photo
           </button>
         </div>
@@ -364,38 +357,19 @@ function BentoBlock({ block, start, eager, band, echo, onOpen }: BlockProps) {
   );
 }
 
-function BentoTile({ tile, order, eager, band, echo, onOpen }: Omit<BlockProps, 'block' | 'start'> & { tile: Tile<Photo>; order: number }) {
+function BentoTile({ tile, eager, band, echo, onOpen }: Omit<BlockProps, 'block' | 'start'> & { tile: Tile<Photo>; order: number }) {
   const { photo } = tile;
-  // The big feature tiles are wider than the 800px file on a sharp screen, so let the browser choose.
-  const big = !band && tile.share >= 0.45;
-  // Big tiles lean less, or the corners swing a long way.
-  const lean = (((order * 37) % 5) - 2) * (tile.w * tile.h >= 9 ? 0.4 : 1);
-
   return (
-    <li
-      className="tile"
-      data-big={tile.w * tile.h >= 9 || undefined}
-      style={{ gridColumn: `${tile.col + 1} / span ${tile.w}`, gridRow: `${tile.row + 1} / span ${tile.h}`, '--tilt': `${lean}deg` } as React.CSSProperties}
-    >
-      <button type="button" className="wall-photo" tabIndex={echo ? -1 : undefined} onClick={() => onOpen(photo.id)}>
-        <img
-          src={src(photo, 800)}
-          // Let the browser pick the smallest file that still looks sharp at this tile's size.
-          srcSet={srcSet(photo)}
-          sizes={band ? '(max-width: 720px) 60vw, 420px' : `min(${Math.round(tile.share * 100)}vw, ${Math.round(tile.share * 1180)}px)`}
-          alt={alt(photo)}
-          width={photo.w}
-          height={photo.h}
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          style={{ backgroundColor: photo.color }}
-        />
-        <span className="wall-dots" aria-hidden="true">
-          {photo.dogs.map((d) => (
-            <i key={d} style={{ background: DOG_BY_ID[d].accent }} />
-          ))}
-        </span>
-      </button>
+    <li className="tile" style={{ gridColumn: `${tile.col + 1} / span ${tile.w}`, gridRow: `${tile.row + 1} / span ${tile.h}` }}>
+      <PhotoTile
+        photo={photo}
+        fill
+        eager={eager}
+        tabIndex={echo ? -1 : undefined}
+        // Let the browser pick the smallest file that still looks sharp at this tile's size.
+        sizes={band ? '(max-width: 720px) 60vw, 420px' : `min(${Math.round(tile.share * 100)}vw, ${Math.round(tile.share * 1240)}px)`}
+        onOpen={onOpen}
+      />
     </li>
   );
 }

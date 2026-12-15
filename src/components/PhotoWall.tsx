@@ -1,52 +1,80 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DOG_BY_ID } from '../data/dogs';
 import { alt, names, niceDate, src, srcSet, type Photo } from '../data/photos';
+import { DogFace } from './DogFace';
+import { Icon } from './Icon';
+
+/**
+ * The colour peeking out from behind every photo is split between the dogs in it, each in
+ * their own colour.
+ */
+export function whoStripe(photo: Photo): string {
+  const colors = photo.dogs.map((d) => DOG_BY_ID[d].accent);
+  if (!colors.length) return 'var(--paper-deep)';
+  if (colors.length === 1) return colors[0];
+  const share = 100 / colors.length;
+  return `linear-gradient(90deg, ${colors.map((c, i) => `${c} ${i * share}% ${(i + 1) * share}%`).join(', ')})`;
+}
+
+interface TileProps {
+  photo: Photo;
+  sizes: string;
+  eager?: boolean;
+  /** Fill the box it is given, rather than taking the photo's own shape. */
+  fill?: boolean;
+  tabIndex?: number;
+  onOpen: (id: string) => void;
+}
+
+/** One photo: outlined in pen, coloured in behind, with little faces to say who is in it. */
+export function PhotoTile({ photo, sizes, eager, fill, tabIndex, onOpen }: TileProps) {
+  return (
+    <button
+      type="button"
+      className="shot"
+      data-fill={fill || undefined}
+      tabIndex={tabIndex}
+      style={{ '--who': whoStripe(photo) } as React.CSSProperties}
+      onClick={() => onOpen(photo.id)}
+    >
+      <img
+        src={src(photo, 800)}
+        srcSet={srcSet(photo)}
+        sizes={sizes}
+        alt={alt(photo)}
+        width={photo.w}
+        height={photo.h}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        style={{ backgroundColor: photo.color }}
+      />
+      <span className="shot-who" aria-hidden="true">
+        {photo.dogs.map((d) => (
+          <DogFace key={d} id={d} />
+        ))}
+      </span>
+    </button>
+  );
+}
 
 interface WallProps {
   photos: Photo[];
-  /** Open the viewer on this photo, e.g. after "Fetch me one". */
-  open?: string | null;
-  onOpenChange?: (id: string | null) => void;
+  className?: string;
 }
 
-/** A wall of photos. Clicking one opens it large, with arrows to walk through the rest. */
-export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
-  const [local, setLocal] = useState<string | null>(null);
-  const current = open !== undefined ? open : local;
-  const setCurrent = useCallback(
-    (id: string | null) => {
-      setLocal(id);
-      onOpenChange?.(id);
-    },
-    [onOpenChange],
-  );
+/** A plain grid of photos. Clicking one opens it large, with arrows to walk through the rest. */
+export function PhotoWall({ photos, className }: WallProps) {
+  const [current, setCurrent] = useState<string | null>(null);
   const index = current ? photos.findIndex((p) => p.id === current) : -1;
 
   return (
     <>
-      <ul className="wall">
-        {photos.map((photo, i) => (
-          <li key={photo.id} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` } as React.CSSProperties}>
-            <button type="button" className="wall-photo" onClick={() => setCurrent(photo.id)}>
-              <img
-                src={src(photo, 800)}
-                srcSet={srcSet(photo, 800)}
-                sizes="(max-width: 480px) 50vw, (max-width: 900px) 34vw, 290px"
-                alt={alt(photo)}
-                width={photo.w}
-                height={photo.h}
-                loading="lazy"
-                decoding="async"
-                style={{ backgroundColor: photo.color }}
-              />
-              <span className="wall-dots" aria-hidden="true">
-                {photo.dogs.map((d) => (
-                  <i key={d} style={{ background: DOG_BY_ID[d].accent }} />
-                ))}
-              </span>
-            </button>
+      <ul className={`wall ${className ?? ''}`}>
+        {photos.map((photo) => (
+          <li key={photo.id}>
+            <PhotoTile photo={photo} sizes="(max-width: 560px) 46vw, (max-width: 1000px) 30vw, 280px" onOpen={setCurrent} />
           </li>
         ))}
       </ul>
@@ -101,15 +129,22 @@ export function Viewer({ photo, index, count, onClose, onStep }: ViewerProps) {
       }}
     >
       <figure>
-        <img
-          key={photo.id}
-          src={src(photo, 1600)}
-          alt={alt(photo)}
-          width={photo.w}
-          height={photo.h}
-          style={{ backgroundColor: photo.color, aspectRatio: `${photo.w} / ${photo.h}` }}
-        />
+        <div className="viewer-frame" style={{ '--who': whoStripe(photo) } as React.CSSProperties}>
+          <img
+            key={photo.id}
+            src={src(photo, 1600)}
+            alt={alt(photo)}
+            width={photo.w}
+            height={photo.h}
+            style={{ backgroundColor: photo.color, aspectRatio: `${photo.w} / ${photo.h}` }}
+          />
+        </div>
         <figcaption>
+          <span className="viewer-who" aria-hidden="true">
+            {photo.dogs.map((d) => (
+              <DogFace key={d} id={d} />
+            ))}
+          </span>
           <strong>{names(photo) || 'The dogs'}</strong>
           {photo.caption && <span>{photo.caption}</span>}
           {details && <small>{details}</small>}
@@ -117,19 +152,19 @@ export function Viewer({ photo, index, count, onClose, onStep }: ViewerProps) {
       </figure>
       {count > 1 && (
         <>
-          <button type="button" className="viewer-step is-prev" onClick={() => onStep(-1)} aria-label="Previous photo">
-            ←
+          <button type="button" className="key viewer-step is-prev" onClick={() => onStep(-1)} aria-label="Previous photo">
+            <Icon name="left" />
           </button>
-          <button type="button" className="viewer-step is-next" onClick={() => onStep(1)} aria-label="Next photo">
-            →
+          <button type="button" className="key viewer-step is-next" onClick={() => onStep(1)} aria-label="Next photo">
+            <Icon name="right" />
           </button>
         </>
       )}
-      <button type="button" className="viewer-close" onClick={() => ref.current?.close()} aria-label="Close">
-        ×
+      <button type="button" className="key viewer-close" onClick={() => ref.current?.close()} aria-label="Close">
+        <Icon name="close" />
       </button>
       <span className="viewer-count" aria-hidden="true">
-        {index + 1} / {count}
+        {index + 1}/{count}
       </span>
     </dialog>
   );

@@ -1,131 +1,110 @@
-/* ---------- Page backgrounds ---------- */
-
-body {
-  transition: background-color 0.4s;
-}
-body:has(.photos-page) { background: var(--sky); }
-body:has(.dog-page.is-beans) { background: #fbf0dc; }
-body:has(.dog-page.is-boots) { background: #fcd9e6; }
-body:has(.dog-page.is-blaze) { background: #1d1820; }
-
 main {
   min-height: 70vh;
 }
 
-/* ---------- Navigation: a fixed pill that stays put ---------- */
+/* ---------- Along the top: a paw for home, and the rest ---------- */
 
+/* It is part of the page, not stuck to the window: scroll and it goes, like a page heading. */
 .nav {
-  position: fixed;
+  position: absolute;
   z-index: 20;
   top: max(0.9rem, env(safe-area-inset-top));
-  left: 50%;
-  translate: -50% 0;
+  left: var(--gutter);
+  right: var(--gutter);
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.35rem;
-  background: rgb(255 255 255 / 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-radius: 999px;
-  box-shadow: var(--shadow-soft);
-  max-width: calc(100% - 1.5rem);
+  gap: 0.5rem;
+  pointer-events: none;
 }
-
+.nav > * {
+  pointer-events: auto;
+}
 .nav nav {
   display: flex;
-  gap: 0.1rem;
+  gap: clamp(0.1rem, 1vw, 0.6rem);
 }
 
-.nav a {
+.nav-home {
   display: grid;
   place-items: center;
-  min-height: 2.6rem;
-  padding: 0 0.95rem;
-  border-radius: 999px;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--blue);
+  width: 3rem;
+  height: 3rem;
+  border: var(--line);
+  border-radius: 52% 48% 46% 54% / 48% 54% 46% 52%;
+  background: var(--sun);
+  transition: rotate 0.3s var(--pop);
+}
+.nav-home svg {
+  width: 1.6rem;
+  fill: var(--ink);
+}
+.nav-home:hover {
+  rotate: -10deg;
+}
+
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 2.9rem;
+  padding: 0 0.6em;
+  font-weight: 800;
+  font-size: 1.15rem;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.2s, color 0.2s;
+}
+.nav-link .face {
+  width: 1.9rem;
+}
+/* A squiggle under whichever page you are on, and under the one you are pointing at. */
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0.5em;
+  right: 0.5em;
+  bottom: 0.15rem;
+  height: 0.5rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='10'%3E%3Cpath d='M2 6c5-6 9 4 15 0s9-5 15 0 6 2 10-2' fill='none' stroke='%23231f54' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 44px 10px repeat-x;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.nav-link:hover::after {
+  opacity: 0.35;
+}
+.nav-link[aria-current='page']::after {
+  opacity: 1;
 }
 
-.nav a:hover {
-  background: var(--sky);
+@media (max-width: 560px) {
+  .nav-link .face {
+    display: none;
+  }
+  .nav-link {
+    padding: 0 0.45em;
+    font-size: 1.05rem;
+  }
 }
-
-.nav a[aria-current='page'] {
-  background: var(--accent, var(--blue));
-  color: var(--white);
-}
-
-.nav .nav-home {
-  width: 2.6rem;
-  padding: 0;
-  background: var(--blue);
-}
-.nav .nav-home:hover {
-  background: var(--blue-deep);
-}
-.nav .nav-home svg {
-  width: 1.35rem;
-  fill: var(--white);
-  transition: rotate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.nav .nav-home:hover svg {
-  rotate: -14deg;
-}
-
-@media (max-width: 420px) {
-  .nav a {
-    padding: 0 0.7rem;
-    font-size: 0.92rem;
+@media (max-width: 380px) {
+  .nav nav {
+    gap: 0;
+  }
+  .nav-home {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .nav-link {
+    padding: 0 0.3em;
+    font-size: 0.95rem;
+  }
+  .nav-link::after {
+    left: 0.3em;
+    right: 0.3em;
   }
 }
 
-/* ---------- Shared bits ---------- */
-
-.lede {
-  font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.3rem);
-  color: var(--ink);
-  max-width: 44ch;
-  margin-inline: auto;
-}
-
-.button {
-  display: inline-grid;
-  place-items: center;
-  min-height: 3.4rem;
-  padding: 0 1.7rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--blue);
-  color: var(--white);
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1.1rem;
-  text-decoration: none;
-  box-shadow: 0 6px 0 var(--blue-deep);
-  transition: translate 0.12s, box-shadow 0.12s;
-}
-.button:hover {
-  translate: 0 2px;
-  box-shadow: 0 4px 0 var(--blue-deep);
-}
-.button:active {
-  translate: 0 6px;
-  box-shadow: 0 0 0 var(--blue-deep);
-}
-
-.empty {
-  text-align: center;
-  color: var(--ink-soft);
-  padding: 3rem 0;
-}
-
-/* ---------- Home: the yard ---------- */
+/* ---------- Home: the park ---------- */
 
 .hero {
   position: relative;
@@ -134,46 +113,8 @@ main {
   max-height: 1300px;
   overflow: hidden;
   clip-path: inset(0);
-  /* The sky. The meadow is drawn over it and runs off the bottom of the screen. */
-  background: linear-gradient(180deg, #fbdde8 0%, var(--pink) 30%, #fff1e4 62%);
-}
-
-/* Blocky clouds, drifting behind the hills. */
-.sky i {
-  position: absolute;
-  left: -20rem;
-  width: 9rem;
-  height: 2.2rem;
-  background: var(--white);
-  border-radius: 0.5rem;
-  opacity: 0.95;
-  animation: drift 90s linear infinite;
-}
-.sky i::before,
-.sky i::after {
-  content: '';
-  position: absolute;
-  background: inherit;
-  border-radius: inherit;
-}
-.sky i::before {
-  left: 18%;
-  bottom: 70%;
-  width: 46%;
-  height: 100%;
-}
-.sky i::after {
-  left: -12%;
-  top: 45%;
-  width: 124%;
-  height: 80%;
-}
-.sky i:nth-child(1) { top: 16%; animation-delay: -12s; }
-.sky i:nth-child(2) { top: 31%; scale: 0.7; animation-delay: -47s; animation-duration: 120s; }
-.sky i:nth-child(3) { top: 9%; scale: 0.55; animation-delay: -70s; animation-duration: 140s; }
-.sky i:nth-child(4) { top: 26%; scale: 1.15; animation-delay: -84s; animation-duration: 105s; }
-@keyframes drift {
-  to { translate: calc(100vw + 40rem) 0; }
+  background: var(--lilac);
+  border-bottom: var(--line);
 }
 
 /* The heading stays exactly where it is while the page scrolls, and the park slides up over
@@ -188,103 +129,125 @@ main {
   position: fixed;
   z-index: 1;
   inset: 0 0 auto;
-  padding: clamp(5rem, 4rem + 4vh, 7rem) 1.25rem 0.6rem;
-  text-align: center;
+  padding: clamp(5rem, 4.3rem + 3vh, 6.4rem) var(--gutter) 1.2rem;
   pointer-events: none;
 }
 
 .hero-copy h1 {
-  font-size: clamp(2.5rem, 1.1rem + 6.6vw, 6.4rem);
+  position: relative;
+  font-size: clamp(3.2rem, 7.2vw, 7.4rem);
+  text-wrap: wrap;
+}
+/* It only ever breaks before the ampersand. */
+.hero-copy h1 span {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.quest {
+  position: relative;
+  margin-top: clamp(0.5rem, 1.2vw, 1rem);
+  font-size: clamp(1.2rem, 1rem + 0.8vw, 1.7rem);
   font-weight: 700;
 }
 
-.hero-copy p {
-  margin-top: 0.7em;
-  font-size: clamp(1.05rem, 0.9rem + 0.7vw, 1.45rem);
+/* Drawn in the sky. They sit behind the lettering and never move. */
+.sky-sun,
+.sky-cloud {
+  position: absolute;
+}
+.sky-sun {
+  top: clamp(4.4rem, 7vw, 5.6rem);
+  right: clamp(0.6rem, 3.5vw, 3.5rem);
+  width: clamp(4.2rem, 9vw, 8rem);
+  rotate: 8deg;
+}
+.sky-cloud.is-near {
+  top: 1.2rem;
+  left: 22%;
+  width: clamp(5rem, 9vw, 8rem);
+}
+.sky-cloud.is-far {
+  bottom: 0.4rem;
+  right: 26%;
+  width: clamp(4rem, 7vw, 6rem);
+  rotate: -3deg;
+}
+/* On a phone the heading fills the sky, so the clouds go and the sun tucks in beside "& Blaze". */
+@media (max-width: 700px) {
+  .sky-cloud {
+    display: none;
+  }
+  .sky-sun {
+    top: auto;
+    bottom: 2.6rem;
+    right: 1.1rem;
+    width: 4.2rem;
+  }
 }
 
 .yard-sound {
   position: absolute;
   z-index: 3;
-  right: 1rem;
-  bottom: calc(3.6rem + env(safe-area-inset-bottom));
-  width: 2.75rem;
-  height: 2.75rem;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--white);
-  color: var(--blue);
-  box-shadow: var(--shadow-soft);
+  right: var(--gutter);
+  bottom: calc(1.4rem + env(safe-area-inset-bottom));
+  width: 3rem;
+  padding-inline: 0;
+  border-radius: 52% 48% 46% 54% / 48% 54% 46% 52%;
 }
-.yard-sound svg {
-  width: 1.4rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-.yard-sound[aria-pressed='false'] {
-  color: var(--ink-soft);
+.yard-sound .icon {
+  width: 1.5rem;
 }
 
 .yard-fallback {
   position: absolute;
-  inset: auto 1.5rem 30%;
-  text-align: center;
-  color: var(--ink-soft);
-}
-
-/* ---------- Home: meet the pack ---------- */
-
-.meet,
-.latest {
-  width: var(--page);
-  margin-inline: auto;
-  padding-block: clamp(4rem, 9vw, 7.5rem);
-  text-align: center;
-}
-
-/* The page rolls up over the bottom of the meadow like a hill. */
-.meet {
-  position: relative;
-  z-index: 4;
-  width: auto;
-  margin-top: -2.5rem;
-  background: var(--pink);
-  border-radius: 50% 50% 0 0 / 3.5rem 3.5rem 0 0;
-}
-.meet > * {
-  width: var(--page);
-  margin-inline: auto;
-}
-
-.meet h2,
-.latest h2,
-.dog-photos h2 {
-  font-size: clamp(2.1rem, 1.3rem + 3.6vw, 4rem);
+  inset: auto var(--gutter) 30%;
+  max-width: 30ch;
   font-weight: 700;
 }
 
-.meet .lede,
-.latest .lede {
-  margin-top: 0.8rem;
+/* ---------- Home: the three of them ---------- */
+
+.pack {
+  position: relative;
+  z-index: 4;
+  width: var(--page);
+  margin-inline: auto;
+  padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(4rem, 9vw, 7rem);
+}
+.pack > h2,
+.latest-head h2,
+.photos-title,
+.dog-photos h2 {
+  font-size: clamp(2.7rem, 1.3rem + 6vw, 6rem);
 }
 
-.meet-list {
-  list-style: none;
-  margin-top: clamp(1.5rem, 4vw, 3.5rem);
-  padding: 0;
+/* The cards stand on one line and are cut to size, like the dogs. */
+.pack-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(1rem, 3vw, 2.5rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(1rem, 2.4vw, 2rem);
+  margin-top: clamp(5.5rem, 11vw, 9rem);
 }
 
-.meet-dog {
-  display: block;
-  text-decoration: none;
-  border-radius: var(--radius);
+.card {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  padding: var(--rise, 0rem) clamp(1.1rem, 2vw, 1.8rem) 1.6rem;
+  border: var(--line);
+  border-radius: var(--wobble-big);
+  background: var(--dog);
+  transition: translate 0.3s var(--pop);
+}
+.card.is-beans { --rise: 3.5rem; }
+.card.is-boots { --rise: 1.75rem; --fig: 90%; rotate: 0.6deg; }
+.card.is-blaze { --fig: 80%; rotate: -0.8deg; }
+.card.is-beans { rotate: -0.5deg; }
+.card:hover,
+.card:focus-within {
+  translate: 0 -6px;
 }
 
 .portrait {
@@ -298,568 +261,221 @@ main {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
-.meet-dog .portrait {
-  transition: translate 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
-}
-.meet-dog:hover .portrait {
-  translate: 0 -10px;
+
+/* The dog sits on the top edge of its card, half out of it. */
+.card .portrait {
+  width: var(--fig, 100%);
+  margin: -30% auto -4%;
 }
 
-.meet-dog h3 {
-  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.3rem);
-  font-weight: 700;
-  color: var(--blue);
-  margin-top: 0.2rem;
+.card h3 {
+  font-size: clamp(2.7rem, 1.3rem + 4.4vw, 5rem);
 }
-.meet-dog h3::after {
-  content: '';
-  display: block;
-  width: 2.2rem;
-  height: 0.4rem;
-  margin: 0.55rem auto 0.6rem;
-  border-radius: 999px;
-  background: var(--accent);
-  transition: width 0.3s;
-}
-.meet-dog:hover h3::after {
-  width: 4rem;
-}
-.meet-dog p {
-  max-width: 22ch;
-  margin-inline: auto;
-}
-
-@media (max-width: 720px) {
-  .meet-list {
-    grid-template-columns: 1fr;
-    max-width: 22rem;
-    margin-inline: auto;
-  }
-}
-
-.latest {
-  width: auto;
-  background: var(--sky);
-  border-radius: clamp(2rem, 6vw, 4.5rem) clamp(2rem, 6vw, 4.5rem) 0 0;
-}
-.latest > * {
-  width: var(--page);
-  margin-inline: auto;
-}
-.latest .wall {
-  margin-top: clamp(1.5rem, 4vw, 3rem);
-}
-.latest .button {
-  width: auto;
-  margin-top: 2.5rem;
-}
-
-/* ---------- Photo wall ---------- */
-
-.wall {
-  list-style: none;
-  margin: 0 auto;
-  padding: 0;
-  columns: 4 150px;
-  column-gap: 1rem;
-  text-align: left;
-}
-
-.wall li {
-  break-inside: avoid;
-  margin-bottom: 1rem;
-}
-
-.wall-photo {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 6px solid var(--white);
-  border-radius: 22px;
-  background: var(--white);
-  box-shadow: var(--shadow-soft);
-  overflow: hidden;
-  transition: rotate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.wall-photo img {
-  width: 100%;
-  height: auto;
-  border-radius: 16px;
-}
-.wall-photo:hover,
-.wall-photo:focus-visible {
-  rotate: var(--tilt, 1deg);
-  scale: 1.03;
-  z-index: 1;
-}
-
-.wall-dots {
-  position: absolute;
-  left: 0.6rem;
-  bottom: 0.6rem;
-  display: flex;
-}
-.wall-dots i {
-  width: 0.95rem;
-  height: 0.95rem;
-  border-radius: 50%;
-  border: 2.5px solid var(--white);
-  margin-right: -0.25rem;
-}
-
-/* ---------- Photo viewer ---------- */
-
-.viewer {
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 1rem;
-  border: 0;
-  background: rgb(31 52 100 / 0.9);
-  color: var(--white);
-  display: grid;
-  place-items: center;
-}
-.viewer:not([open]) {
-  display: none;
-}
-.viewer::backdrop {
-  background: none;
-}
-
-.viewer figure {
-  margin: 0;
-  display: grid;
-  justify-items: center;
-  gap: 0.9rem;
-  max-width: 100%;
-}
-.viewer img {
-  width: auto;
-  height: auto;
-  max-width: min(100%, 1100px);
-  max-height: calc(100dvh - 10rem);
-  border: 8px solid var(--white);
-  border-radius: 26px;
-  animation: viewer-in 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-@keyframes viewer-in {
-  from { scale: 0.94; opacity: 0; }
-}
-
-.viewer figcaption {
-  display: grid;
-  gap: 0.15rem;
-  text-align: center;
-}
-.viewer figcaption strong {
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1.35rem;
-}
-.viewer figcaption small {
-  font-size: 0.95rem;
-  opacity: 0.8;
-}
-
-.viewer button {
-  position: absolute;
-  width: 3rem;
-  height: 3rem;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--white);
-  color: var(--blue);
-  font-family: var(--display);
-  font-size: 1.4rem;
-  line-height: 1;
-}
-.viewer-close { top: 1rem; right: 1rem; }
-.viewer-step { top: 50%; translate: 0 -50%; }
-.viewer-step.is-prev { left: 1rem; }
-.viewer-step.is-next { right: 1rem; }
-.viewer-count {
-  position: absolute;
-  top: 1.7rem;
-  left: 1.25rem;
-  font-size: 0.9rem;
-  opacity: 0.75;
-}
-
-@media (max-width: 640px) {
-  .viewer-step { top: auto; bottom: 1rem; translate: none; }
-}
-
-/* ---------- Photos page ---------- */
-
-.photos-page,
-.lost {
-  width: var(--page);
-  margin-inline: auto;
-  padding: clamp(7rem, 6rem + 6vw, 10rem) 0 5rem;
-}
-
-.page-head,
-.lost {
-  text-align: center;
-}
-.page-head h1,
-.lost h1 {
-  font-size: clamp(2.8rem, 1.6rem + 6vw, 6rem);
-  font-weight: 700;
-}
-.page-head .lede,
-.lost .lede {
-  margin-top: 0.9rem;
-}
-.lost .button {
-  margin-top: 2rem;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem;
-  margin: 2.2rem 0 3rem;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--white);
-  color: var(--blue);
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1rem;
-  box-shadow: 0 3px 0 rgb(61 123 224 / 0.18);
-  transition: background-color 0.15s, color 0.15s, translate 0.12s;
-}
-.chip i {
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.chip:hover {
-  translate: 0 -2px;
-}
-.chip[aria-pressed='true'] {
-  background: var(--accent, var(--blue));
-  color: var(--white);
-}
-.chip[aria-pressed='true'] i {
-  background: var(--white);
-}
-.chip.is-fetch {
-  margin-left: 0.6rem;
-  background: #ffd25e;
-  color: var(--ink);
-  box-shadow: 0 3px 0 #e2ae2c;
-}
-.chip:disabled {
-  opacity: 0.5;
-}
-
-/* The Filter button, and the count on it when something is switched on. */
-.chip.is-filter svg {
-  width: 1.15rem;
-  fill: var(--white);
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-.chip.is-filter[aria-expanded='true'] {
-  background: var(--blue);
-  color: var(--white);
-}
-.chip.is-filter[aria-expanded='true'] svg {
-  fill: var(--blue);
-}
-.chip-count {
-  display: grid;
-  place-items: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  padding: 0 0.35rem;
-  margin-right: -0.4rem;
-  border-radius: 999px;
-  background: #ffd25e;
-  color: var(--ink);
-  font-size: 0.85rem;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.photos-page .chips {
-  margin-bottom: 1rem;
-}
-
-.filters {
-  display: grid;
-  gap: 1rem;
-  max-width: 46rem;
-  margin: 0 auto 1rem;
-  padding: 1.25rem 1.4rem;
-  background: rgb(255 255 255 / 0.7);
-  border-radius: var(--radius);
-}
-.filters[hidden] {
-  display: none;
-}
-.filter-group {
-  display: grid;
-  grid-template-columns: 6.5rem 1fr;
-  align-items: start;
-  gap: 0.5rem 0.75rem;
-}
-.filter-group h2 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--ink);
-  line-height: 2.5rem;
-}
-.filter-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-.chip.is-small {
-  min-height: 2.5rem;
-  padding: 0 0.95rem;
-  font-size: 0.95rem;
-}
-.filter-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding-top: 1rem;
-  border-top: 2px dashed rgb(61 123 224 / 0.2);
-}
-.chip.is-done {
-  background: var(--blue);
-  color: var(--white);
-  box-shadow: 0 3px 0 var(--blue-deep);
-}
-.text-button {
-  min-height: 2.75rem;
-  padding: 0 0.4rem;
-  border: 0;
-  background: none;
-  color: var(--blue);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  border-radius: 8px;
-}
-.text-button:disabled {
-  opacity: 0.4;
+.card h3 a {
   text-decoration: none;
 }
-
-.tally {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 2.75rem;
-  margin-bottom: 1.25rem;
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-
-.photos-page .empty {
-  display: grid;
-  justify-items: center;
-  gap: 1.25rem;
-}
-
-/* ---------- Bentos ---------- */
-
-/* The sideways band runs to the edges of the window; this stops it widening the page. */
-body:has(.photos-page) main {
-  overflow-x: clip;
-}
-
-.photos-page {
-  --gap: 1rem;
-}
-
-.bento {
-  display: grid;
-  gap: var(--gap);
-}
-
-/* One block is a little grid of its own, kept to a set shape so its cells stay square. */
-.bento-block {
-  list-style: none;
-  margin: 0 auto;
-  padding: 0;
-  width: 100%;
-  display: grid;
-  gap: var(--gap);
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-}
-
-.tile {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-}
-.tile:hover,
-.tile:focus-within {
-  z-index: 1;
-}
-.tile .wall-photo {
-  height: 100%;
-}
-.tile .wall-photo img {
+/* The whole card is the link. */
+.card h3 a::after {
+  content: '';
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  z-index: 1;
 }
-.tile[data-big] .wall-photo:hover,
-.tile[data-big] .wall-photo:focus-visible {
-  scale: 1.015;
+.card h3 a:focus-visible {
+  outline: none;
 }
-
-/* ---------- The sideways band ---------- */
-
-.band {
-  --unit: clamp(6.4rem, 11vw, 10.5rem);
-  margin: 2.5rem calc(50% - 50vw) 1.25rem;
-  background: rgb(255 255 255 / 0.5);
-  padding-top: 0.5rem;
-}
-/* Plain browser scrolling: a trackpad, a swipe or the arrow keys all move it.
-   The slow drift and the endless loop are added on top, in Photos.tsx. */
-.band-scroll {
-  display: flex;
-  gap: var(--gap);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 1rem 0 1.5rem;
-  /* It goes round for ever, so a scrollbar would only mislead. */
-  scrollbar-width: none;
-}
-.band-scroll::-webkit-scrollbar {
-  display: none;
-}
-.band-scroll:focus-visible {
-  outline-offset: -3px;
-}
-.band-scroll .bento-block {
-  flex: none;
-  width: auto;
-  margin: 0;
-  grid-template-columns: repeat(var(--cols), var(--unit));
-  grid-template-rows: repeat(var(--rows), var(--unit));
+.card h3 a:focus-visible::after {
+  outline: 3px dashed var(--ink);
+  outline-offset: 6px;
+  border-radius: var(--wobble-big);
 }
 
-.band + .bento {
-  margin-top: 2.5rem;
+.card-line {
+  max-width: 19ch;
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.25;
 }
 
-@media (max-width: 720px) {
-  .photos-page {
-    --gap: 0.6rem;
-  }
-  .tile .wall-photo {
-    border-width: 4px;
-    border-radius: 18px;
-  }
-  .tile .wall-photo img {
-    border-radius: 14px;
-  }
-  .tile .wall-dots {
-    left: 0.4rem;
-    bottom: 0.4rem;
-  }
-  .tile .wall-dots i {
-    width: 0.8rem;
-    height: 0.8rem;
-    border-width: 2px;
-  }
-  .chip.is-fetch {
-    margin-left: 0;
-  }
-  .filters {
-    padding: 1rem;
-  }
-  .filter-group {
+.seen {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+.card .seen {
+  min-height: 2.6em;
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 860px) {
+  .pack-row {
     grid-template-columns: 1fr;
-    gap: 0.1rem;
+    row-gap: 6.5rem;
+    max-width: 26rem;
+    margin-top: 6.5rem;
   }
-  .filter-group h2 {
-    line-height: 1.8rem;
+  .card.is-beans,
+  .card.is-boots {
+    --rise: 0rem;
   }
-  .chip.is-small {
-    min-height: 2.75rem;
+  .card .portrait {
+    width: calc(var(--fig, 100%) * 0.82);
+    margin-top: -26%;
+  }
+  .card .seen {
+    min-height: 0;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wall-photo:hover,
-  .wall-photo:focus-visible {
-    rotate: none;
-    scale: none;
+/* ---------- Home: the newest photos ---------- */
+
+.latest {
+  background: var(--sun);
+}
+.latest-in {
+  width: var(--page);
+  margin-inline: auto;
+  padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(4.5rem, 9vw, 7.5rem);
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) 2.3fr;
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+.latest-head {
+  position: sticky;
+  top: 2rem;
+  display: grid;
+  justify-items: start;
+  gap: 1.8rem;
+}
+.latest-head h2 {
+  font-size: clamp(2.6rem, 1.2rem + 3.8vw, 4.6rem);
+}
+.latest .key {
+  --fill: var(--lilac);
+}
+
+@media (max-width: 860px) {
+  .latest-in {
+    grid-template-columns: 1fr;
+  }
+  .latest-head {
+    position: static;
   }
 }
 
 /* ---------- Footer ---------- */
 
 .footer {
+  background: var(--lilac);
+}
+.footer-in {
+  width: var(--page);
+  margin-inline: auto;
+  padding: clamp(3rem, 7vw, 5.5rem) 0 calc(3rem + env(safe-area-inset-bottom));
   display: grid;
-  justify-items: center;
-  gap: 0.6rem;
-  padding: 3.5rem 1rem calc(3rem + env(safe-area-inset-bottom));
-  background: var(--sky);
-  color: var(--ink-soft);
-  font-size: 0.95rem;
+  justify-items: start;
+  gap: 1.5rem;
 }
-.footer svg {
-  width: 1.6rem;
-  fill: var(--blue);
-  opacity: 0.5;
+.footer-sign {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: clamp(3.2rem, 1.2rem + 10vw, 9.5rem);
 }
-body:has(.dog-page) .footer {
-  background: none;
+.footer-sign .doodle {
+  flex: none;
+  width: 0.62em;
+  rotate: 12deg;
 }
-body:has(.dog-page.is-blaze) .footer {
-  color: #b9a9b4;
+.footer-heads {
+  display: flex;
+  gap: 0.7rem;
 }
-body:has(.dog-page.is-blaze) .footer svg {
-  fill: #e0282e;
-  opacity: 1;
+.footer-head {
+  display: grid;
+  place-items: center;
+  width: 4.2rem;
+  height: 4.2rem;
+  border: var(--line);
+  border-radius: 52% 48% 46% 54% / 48% 54% 46% 52%;
+  background: var(--dog);
+  transition: translate 0.3s var(--pop);
+}
+.footer-head:hover {
+  translate: 0 -5px;
+}
+.footer-head .face {
+  width: 78%;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+/* ---------- A page that is not there ---------- */
+
+.lost {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  min-height: 86svh;
+  padding: 7rem max(var(--gutter), calc(50% - 620px)) 4rem;
+  background: var(--lilac);
 }
+.lost h1 {
+  font-size: clamp(3rem, 1.4rem + 8vw, 7.5rem);
+}
+.lost p {
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.8rem);
+  font-weight: 700;
+}
+.lost .key {
+  margin-top: 0.8rem;
+}
+/* The squirrel is gone. This is what it left. */
+.lost-acorn {
+  width: clamp(4rem, 10vw, 6.5rem);
+  color: #a86f3c;
+  rotate: 18deg;
+}
+
+/* ---------- The picture for sharing (drawn at /lab/card, see scripts/card.mjs) ---------- */
+
+.share-card {
+  position: fixed;
+  z-index: 50;
+  inset: 0 auto auto 0;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  padding: 54px 64px;
+  background: var(--lilac);
+}
+.share-card .big {
+  font-size: 132px;
+}
+.share-card .sky-sun {
+  top: 46px;
+  right: 70px;
+  width: 170px;
+}
+/* Three shapes along the bottom, cut to size like the cards on the home page. */
+.share-card ul {
+  position: absolute;
+  inset: auto 64px -3px auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+.share-card li {
+  width: 220px;
+  height: 160px;
+  border: var(--line);
+  border-radius: 40px 30px 0 0 / 34px 38px 0 0;
+  background: var(--dog);
+}
+.share-card li.is-boots { height: 126px; }
+.share-card li.is-blaze { height: 94px; }
+.share-card .portrait {
+  width: 150%;
+  margin: -52% 0 0 -25%;
+}
+.share-card .is-boots .portrait { width: 136%; margin: -50% 0 0 -18%; }
+.share-card .is-blaze .portrait { width: 122%; margin: -48% 0 0 -11%; }

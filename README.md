@@ -8,9 +8,15 @@ paddling pool, digging in the sandpit and chasing butterflies. You can drag a
 toy around and they will follow it, throw it and they will fetch it, drop the
 rope between two of them and they will fight over it, pick a dog up and carry
 it, set off the fire hydrant, point out the squirrel in the tree, and ring the
-doorbell to ruin everything. The rest of the site is their
+doorbell to ruin everything. The line under the heading suggests one of these
+at a time and moves on once you have tried it. The rest of the site is their
 photos, sortable by who is in them and when they were taken, plus a page for
-each dog dressed up as its name.
+each dog dressed up as its name, with its facts written round it and a note of
+what it was last seen doing in the park.
+
+Everything that is not a dog or the park is drawn like a sketchbook: one navy
+felt tip for the lettering, outlines and doodles, and flat colour that never
+quite lines up with them.
 
 ## Running it
 
@@ -50,18 +56,23 @@ iPhone `.heic` files work on a Mac (the script converts them with `sips`).
 | `src/play/dogRig.ts` | Builds a dog out of voxels and animates it. |
 | `src/play/yard.ts` | The scenery. |
 | `src/play/playground.ts` | Camera, dragging and throwing, speech bubbles. |
+| `src/play/status.ts` | Turns what a dog is doing into the words after "Last seen". |
+| `src/lib/park.ts` | What the page knows about the park: what you have tried, and what each dog is up to. |
 | `src/app/` | The routes: home, `/photos`, one page per dog. |
-| `src/components/` | What those pages are made of. |
+| `src/components/` | What those pages are made of. `Doodle.tsx` holds the felt-tip drawings. |
+| `src/styles/base.css` | The colours, the lettering and the pen. The four rules of the look are at the top. |
 | `scripts/ingest.mjs` | The photo pipeline. |
 | `scripts/portraits.mjs` | Draws the dog portraits to image files. |
+| `scripts/card.mjs` | Draws the picture that shows when the site is shared. |
 
 While `npm run dev` is running, `/lab` shows every dog in every pose, which is
 the quickest way to tune how they look.
 
-The portraits in "Meet the pack" and at the top of each dog's page are the same
-models as the park, drawn once and saved as images. After changing how a dog
-looks, run `npm run portraits` to redraw them (it uses your installed Chrome)
-and commit the result.
+The portraits on the dogs' cards and pages, and the small faces beside their
+names, are the same models as the park, drawn once and saved as images. After
+changing how a dog looks, run `npm run portraits` to redraw them (it uses your
+installed Chrome), then `npm run card` to redraw the picture used when the site
+is shared, and commit the results.
 
 To give a dog its real bark, put a recording at `public/sounds/beans.mp3` (or
 `boots`, `blaze`). Dogs without one use the built-in bark.
@@ -88,7 +99,7 @@ and a `mind`:
   heading has painted. No other page downloads any 3D code.
 - Photos and portraits are named after their contents and cached for a year.
   Change a picture and its address changes with it.
-- Fonts are served from the site itself, not from Google.
+- The one font is served from the site itself, not from Google.
 
 ## Built with
 

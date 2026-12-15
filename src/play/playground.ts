@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { DogId } from '../data/dogs';
+import type { Deed } from '../lib/park';
 import { Sounds } from './audio';
 import { Particles } from './particles';
 import { HOLD_Y, World, type BubbleKind, type Dog, type Toy } from './sim';
@@ -23,6 +24,8 @@ export interface PlaygroundOptions {
   /** Leave room at the top of the canvas (0..1 of its height) for a heading. */
   headroom?: number;
   onFirstPlay?: () => void;
+  /** The visitor has tried one of the things there are to try. */
+  onDeed?: (deed: Deed) => void;
 }
 
 /**
@@ -88,6 +91,7 @@ export class Playground {
       bubble: (dog, text, kind) => this.bubble(dog, text, kind),
       burst: (kind, x, y, z, count, power) => this.particles.emit(x, y, z, kind === 'water' ? WATER : SAND, count, power),
       sound: (name, pitch, volume, who) => this.sounds.play(name, pitch, volume, who),
+      tugStarted: () => this.opts.onDeed?.('tug'),
     });
     this.scene.add(this.world.group);
     this.scene.add(this.particles.mesh);
@@ -231,14 +235,14 @@ export class Playground {
       }
       const dist = far;
 
-      // 2. Slide forward or back so the tallest thing under the heading (the roof, or a treetop)
-      //    stops just short of it. Trees out at the edges of the screen may stand taller:
-      //    there is no text there for them to run into.
+      // 2. Slide forward or back so the tallest thing in view (the roof, or a treetop) stops just
+      //    short of the heading. That includes trees at the very edges of the screen: the heading
+      //    starts at the left margin, so there is text there for them to run into.
       const highest = () => {
         let y = -Infinity;
         for (const point of this.yard.tops) {
           hit.copy(point).project(cam);
-          if (Math.abs(hit.x) < 0.84) y = Math.max(y, hit.y);
+          if (Math.abs(hit.x) < 1.04) y = Math.max(y, hit.y);
         }
         return Number.isFinite(y) ? y : hit.copy(ROOF).project(cam).y;
       };
@@ -357,7 +361,7 @@ export class Playground {
       if (this.world.pointer.held) {
         // A tap without a drag just gives the toy a squeeze.
         if (moved < 8) this.sounds.play('squeak', 1.1, 0.8);
-        this.world.letGo();
+        if (this.world.letGo()) this.opts.onDeed?.('throw');
         c.style.cursor = '';
         return;
       }
@@ -367,17 +371,21 @@ export class Playground {
         this.bellPulse = 1;
         this.clearHints('bell');
         this.firstPlay();
+        this.opts.onDeed?.('bell');
       } else if (pressed.kind === 'tree') {
         this.world.spotSquirrel();
         this.clearHints('tree');
         this.firstPlay();
+        this.opts.onDeed?.('squirrel');
       } else if (pressed.kind === 'hydrant') {
         this.world.spray();
         this.clearHints('hydrant');
         this.firstPlay();
+        this.opts.onDeed?.('hydrant');
       } else if (pressed.kind === 'dog') {
         this.world.pet(pressed.dog);
         this.firstPlay();
+        this.opts.onDeed?.('pet');
       }
     };
     on(c, 'pointerup', up);
@@ -439,6 +447,7 @@ export class Playground {
     this.world.lift(dog);
     this.moveHeld();
     this.firstPlay();
+    this.opts.onDeed?.('lift');
     this.canvas.style.cursor = 'grabbing';
   }
 

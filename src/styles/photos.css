@@ -1,0 +1,440 @@
+/* ---------- One photo ---------- */
+
+/*
+ * A photo is outlined in pen with a block of colour peeking out behind it, coloured for
+ * whoever is in the picture. Three layers: the colour, a white card, the photo.
+ */
+.shot {
+  --frame: 5px;
+  --round: 18px 13px 17px 12px / 13px 17px 12px 18px;
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  padding: calc(var(--frame) + 3px);
+  border: 0;
+  background: none;
+  transition: translate 0.2s var(--pop);
+}
+.shot::before,
+.shot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+}
+.shot::before {
+  z-index: -2;
+  translate: 6px 7px;
+  background: var(--who, var(--lilac));
+}
+.shot::after {
+  z-index: -1;
+  border: var(--line);
+  background: var(--white);
+}
+.shot > img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px 8px 11px 7px / 8px 11px 7px 12px;
+}
+.shot:hover {
+  translate: -2px -3px;
+}
+.shot:focus-visible {
+  outline-offset: 6px;
+}
+
+/* A sticker on the corner with the face of everyone in the photo. */
+.shot-who {
+  position: absolute;
+  left: -7px;
+  bottom: -5px;
+  display: flex;
+  padding: 1px 6px 0 4px;
+  border: var(--line);
+  border-radius: 999px;
+  background: var(--white);
+}
+.shot-who .face {
+  width: 1.75rem;
+}
+.shot-who .face + .face {
+  margin-left: -0.35rem;
+}
+
+/* In a bento the tile sets the shape and the photo fills it. */
+.shot[data-fill] {
+  height: 100%;
+}
+.shot[data-fill] > img {
+  position: absolute;
+  left: calc(var(--frame) + 3px);
+  top: calc(var(--frame) + 3px);
+  width: calc(100% - 2 * var(--frame) - 6px);
+  height: calc(100% - 2 * var(--frame) - 6px);
+  object-fit: cover;
+}
+.tile:hover,
+.tile:focus-within {
+  z-index: 1;
+}
+
+/* ---------- A plain grid of photos ---------- */
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(45%, 19rem), 1fr));
+  gap: 1.5rem 1.4rem;
+  padding-right: 6px;
+}
+/* Stuck in by hand: none of them quite straight. */
+.wall li:nth-child(3n + 1) { rotate: -0.8deg; }
+.wall li:nth-child(3n + 2) { rotate: 0.6deg; }
+.wall li:nth-child(4n + 3) { rotate: 1deg; }
+
+/* On the home page every other one hangs a little lower. */
+.wall.is-stagger {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-bottom: 2rem;
+}
+.wall.is-stagger li:nth-child(even) {
+  translate: 0 2rem;
+}
+@media (max-width: 620px) {
+  .wall.is-stagger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wall {
+    gap: 1.2rem 1rem;
+  }
+}
+
+.empty {
+  padding: 3rem 0;
+  font-weight: 700;
+}
+
+/* ---------- Photo viewer ---------- */
+
+.viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: rgb(211 201 255 / 0.97);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+.viewer:not([open]) {
+  display: none;
+}
+.viewer::backdrop {
+  background: none;
+}
+
+.viewer figure {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1.3rem;
+  max-width: 100%;
+}
+.viewer-frame {
+  --round: 26px 18px 24px 16px / 18px 24px 16px 26px;
+  position: relative;
+  z-index: 0;
+  padding: 10px;
+  animation: viewer-in 0.3s var(--pop);
+}
+.viewer-frame::before,
+.viewer-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+}
+.viewer-frame::before {
+  z-index: -2;
+  translate: 9px 10px;
+  background: var(--who, var(--sun));
+}
+.viewer-frame::after {
+  z-index: -1;
+  border: var(--line);
+  background: var(--white);
+}
+.viewer img {
+  width: auto;
+  height: auto;
+  max-width: min(100%, 1100px);
+  max-height: calc(100dvh - 12rem);
+  border-radius: 17px 11px 15px 9px / 11px 15px 9px 17px;
+}
+@keyframes viewer-in {
+  from { scale: 0.94; opacity: 0; }
+}
+
+.viewer figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0.7rem;
+  text-align: center;
+}
+.viewer-who {
+  display: flex;
+}
+.viewer-who .face {
+  width: 2.5rem;
+}
+.viewer-who .face + .face {
+  margin-left: -0.4rem;
+}
+.viewer figcaption strong {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.viewer figcaption small {
+  flex-basis: 100%;
+  font-size: 1.05rem;
+}
+.viewer figcaption span:not(.viewer-who) {
+  flex-basis: 100%;
+}
+
+.viewer .key {
+  position: absolute;
+  width: 3.1rem;
+  padding-inline: 0;
+  border-radius: 52% 48% 46% 54% / 48% 54% 46% 52%;
+}
+.viewer .key .icon {
+  width: 1.3rem;
+}
+.viewer-close { top: 1rem; right: 1rem; }
+.viewer-step { top: 50%; margin-top: -1.5rem; }
+.viewer-step.is-prev { left: 1rem; }
+.viewer-step.is-next { right: 1rem; }
+.viewer-count {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.25rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+@media (max-width: 640px) {
+  .viewer-step { top: auto; bottom: 1rem; margin-top: 0; }
+}
+
+/* ---------- Photos page ---------- */
+
+.photos-page {
+  --gap: 1.3rem;
+  width: var(--page);
+  margin-inline: auto;
+  padding: clamp(6.5rem, 5.5rem + 5vw, 9.5rem) 0 clamp(4rem, 8vw, 7rem);
+}
+.photos-title {
+  font-size: clamp(3.2rem, 1.2rem + 9.5vw, 9rem);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.5rem;
+  margin: clamp(1.75rem, 4vw, 3rem) 0 1.4rem;
+}
+.toolbar-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.toolbar .who {
+  --fill: var(--dog);
+}
+.toolbar .toolbar-fetch {
+  margin-left: auto;
+  --fill: var(--lilac);
+}
+.toolbar .toolbar-fetch .icon {
+  color: var(--beans);
+}
+.key-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.3rem;
+  margin-right: -0.3em;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 0.95rem;
+}
+
+.filters {
+  display: grid;
+  gap: 1rem;
+  max-width: 48rem;
+  margin: 0.4rem 0 1.75rem;
+  padding: 1.4rem 1.5rem 1.2rem;
+  --fill: var(--lilac);
+}
+.filters[hidden] {
+  display: none;
+}
+.filter-group {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  align-items: start;
+  gap: 0.5rem 0.75rem;
+}
+.filter-group h2 {
+  padding-top: 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.filter-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.55rem;
+}
+.filters .key.is-small {
+  --off-x: 0px;
+  --off-y: 0px;
+  min-height: 2.75rem;
+  padding-inline: 0.85em;
+  font-size: 1rem;
+}
+.filter-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 3px dashed rgb(35 31 84 / 0.3);
+}
+
+.tally {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.tally .text-button {
+  font-size: 1.05rem;
+}
+
+.photos-page .empty {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+}
+.empty-bone {
+  width: 5rem;
+  color: var(--lilac-deep);
+  rotate: -12deg;
+}
+
+/* ---------- Bentos ---------- */
+
+/* The sideways band runs to the edges of the window; this stops it widening the page. */
+body:has(.photos-page) main {
+  overflow-x: clip;
+}
+
+.bento {
+  display: grid;
+  gap: var(--gap);
+  padding-right: 6px;
+}
+
+/* One block is a little grid of its own, kept to a set shape so its cells stay square. */
+.bento-block {
+  margin: 0 auto;
+  width: 100%;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+}
+
+.tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- The sideways band ---------- */
+
+.band {
+  --unit: clamp(6.4rem, 11vw, 10.5rem);
+  margin: 3rem calc(50% - 50vw);
+  background: var(--lilac);
+}
+/* Plain browser scrolling: a trackpad, a swipe or the arrow keys all move it.
+   The slow drift and the endless loop are added on top, in PhotosPage.tsx. */
+.band-scroll {
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 2.2rem 0 2.4rem;
+  /* It goes round for ever, so a scrollbar would only mislead. */
+  scrollbar-width: none;
+}
+.band-scroll::-webkit-scrollbar {
+  display: none;
+}
+.band-scroll:focus-visible {
+  outline-offset: -6px;
+}
+.band-scroll .bento-block {
+  flex: none;
+  width: auto;
+  margin: 0;
+  grid-template-columns: repeat(var(--cols), var(--unit));
+  grid-template-rows: repeat(var(--rows), var(--unit));
+}
+
+@media (max-width: 720px) {
+  .photos-page {
+    --gap: 1rem;
+  }
+  .shot {
+    --frame: 3px;
+  }
+  .shot::before {
+    translate: 4px 5px;
+  }
+  .shot-who .face {
+    width: 1.45rem;
+  }
+  .toolbar .toolbar-fetch {
+    margin-left: 0;
+  }
+  .filters {
+    padding: 1rem;
+  }
+  .filter-group {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  .filter-group h2 {
+    padding: 0 0 0.4rem;
+  }
+}

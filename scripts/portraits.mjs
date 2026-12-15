@@ -6,7 +6,7 @@
  * Rather than make every visitor's browser do that, this draws them once: it starts the
  * dev server, opens /lab/portraits in your installed Chrome, and writes what it finds to
  *
- *   public/portraits/<dog>-<kind>.<hash>.webp
+ *   public/portraits/<dog>-<kind>.<hash>.webp   (kind: pack, page or face)
  *   src/data/portraits.json
  *
  * Run `npm run portraits` after changing a dog's look, a pose or a cushion colour.
@@ -54,7 +54,7 @@ try {
   });
   const page = await browser.newPage();
   await page.goto(url, { waitUntil: 'networkidle0' });
-  await page.waitForFunction(() => document.querySelectorAll('img[data-portrait]').length >= 6, { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelectorAll('img[data-portrait]').length >= 9, { timeout: 60000 });
   const shots = await page.$$eval('img[data-portrait]', (imgs) => imgs.map((img) => ({ key: img.dataset.portrait, url: img.src })));
 
   await fs.mkdir(OUT, { recursive: true });

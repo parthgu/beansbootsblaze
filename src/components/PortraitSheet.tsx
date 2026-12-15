@@ -2,19 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { DOGS, type DogId } from '../data/dogs';
-import { portrait, type PortraitPose } from '../play/portrait';
+import { face, portrait, type PortraitPose } from '../play/portrait';
 
-/** `pack` is the picture in "Meet the pack"; `page` is the one at the top of the dog's own page. */
+/** `pack` is the picture on the dog's card; `page` is the one at the top of the dog's own page. */
 export const PORTRAIT_LOOKS: Record<'pack' | 'page', Record<DogId, { pose: PortraitPose; cushion: string }>> = {
   pack: {
-    beans: { pose: 'sit', cushion: '#f3e3c4' },
-    boots: { pose: 'lie', cushion: '#9cc4f2' },
-    blaze: { pose: 'bow', cushion: '#f7b7c8' },
+    beans: { pose: 'sit', cushion: '#fff5df' },
+    boots: { pose: 'lie', cushion: '#7da0f3' },
+    blaze: { pose: 'bow', cushion: '#ffd25e' },
   },
   page: {
-    beans: { pose: 'bow', cushion: '#f6d98a' },
-    boots: { pose: 'stand', cushion: '#f7a8c6' },
-    blaze: { pose: 'sit', cushion: '#3a323f' },
+    beans: { pose: 'bow', cushion: '#ffd25e' },
+    boots: { pose: 'stand', cushion: '#fff5df' },
+    blaze: { pose: 'sit', cushion: '#ffd25e' },
   },
 };
 
@@ -32,6 +32,8 @@ export default function PortraitSheet() {
         const { pose, cushion } = PORTRAIT_LOOKS[kind][dog.id];
         out.push({ key: `${dog.id}-${kind}`, url: portrait(dog.id, pose, cushion) });
       }
+    // And a head-and-shoulders of each, for the small pictures beside their names.
+    for (const dog of DOGS) out.push({ key: `${dog.id}-face`, url: face(dog.id) });
     setShots(out);
   }, []);
   return (

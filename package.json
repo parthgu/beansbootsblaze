@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start -p 5183",
     "photos": "node scripts/ingest.mjs",
-    "portraits": "node scripts/portraits.mjs"
+    "portraits": "node scripts/portraits.mjs",
+    "card": "node scripts/card.mjs"
   },
   "dependencies": {
     "next": "^16.5.1",
