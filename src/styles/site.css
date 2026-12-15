@@ -847,6 +847,11 @@ main {
   height: auto;
   border-radius: 1.05rem;
 }
+/* Holds a photo's place on the wall until it is near enough to the screen to be fetched. */
+.wall-blank {
+  display: block;
+  border-radius: 1.05rem;
+}
 .wall-photo:hover,
 .wall-photo:focus-visible {
   rotate: var(--tilt, 1deg);

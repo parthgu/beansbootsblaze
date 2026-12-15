@@ -6,6 +6,7 @@ import { Viewer, Who, beside } from './PhotoWall';
 import { DOGS, type DogId } from '../data/dogs';
 import { alt, season, src, srcSet, year, type Photo } from '../data/photos';
 import { fullScreen, inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
+import { Lookouts, lookout, useNear } from '../lib/near';
 
 // ---------- The finer filters, read off the date each photo was taken ----------
 
@@ -236,12 +237,22 @@ export function Photos({ photos }: { photos: Photo[] }) {
           const first = seen;
           seen += segment.blocks.reduce((sum, b) => sum + b.tiles.length, 0);
           if (segment.kind === 'band')
-            return <Band key={s} blocks={segment.blocks} more={segment.more} start={first} onOpen={setOpen} onFull={() => goFull(segment.blocks[0].tiles[0].photo.id)} />;
+            return (
+              <Band
+                key={s}
+                blocks={segment.blocks}
+                more={segment.more}
+                start={first}
+                first={s <= 1}
+                onOpen={setOpen}
+                onFull={() => goFull(segment.blocks[0].tiles[0].photo.id)}
+              />
+            );
           let at = first;
           const blocks = segment.blocks.map((block) => {
             const start = at;
             at += block.tiles.length;
-            return <BentoBlock key={block.key} block={block} start={start} eager={s === 0} onOpen={setOpen} />;
+            return <BentoBlock key={block.key} block={block} start={start} eager={s === 0} first={s === 0} onOpen={setOpen} />;
           });
           return (
             <div key={s} className="bento">
@@ -276,8 +287,27 @@ interface BlockProps {
   echo?: boolean;
   /** The size of one cell in pixels, where that is known: full screen. */
   unit?: number;
+  /** Filled in from the start, without waiting to find out whether it is near the screen. */
+  first?: boolean;
+  /** In a row that repeats itself: which block of a lap this is. */
+  twin?: string;
   onOpen: (id: string) => void;
 }
+
+/** How far to either side of a sideways row its photos are kept filled in, in pixels. */
+const REACH = 1000;
+/**
+ * A lookout for the blocks of one sideways row. What matters is where they are in the row,
+ * which is what holds them. A row goes round by repeating itself, and each block says which
+ * block of a lap it is, so that all its copies are filled in together (see `lookout`).
+ */
+const rowLookout = () =>
+  lookout(
+    (block) => block.parentElement,
+    REACH,
+    0,
+    (block) => (block as HTMLElement).dataset.twin,
+  );
 
 /** How fast the photos drift: 35 pixels a second, slow enough to look at each one going by. */
 const DRIFT = 0.035;
@@ -293,6 +323,9 @@ const DRIFT = 0.035;
  *
  * On the page it also stops while the row is hovered, touched or focused. Full screen
  * (`whole`) the pointer is always over it, so there it only waits out a nudge.
+ *
+ * A row that has been scrolled out of sight stops altogether, and picks up where it was
+ * when it comes back: a long page has dozens of these, and only one or two can be seen.
  */
 function useDrift(scroller: RefObject<HTMLDivElement | null>, lap: string, perLap: number, laps: number, whole = false) {
   useEffect(() => {
@@ -311,8 +344,13 @@ function useDrift(scroller: RefObject<HTMLDivElement | null>, lap: string, perLa
     let holdUntil = 0;
     let before = performance.now();
     let frame = 0;
+    let inSight = false;
 
     const tick = (now: number) => {
+      if (!inSight) {
+        frame = 0;
+        return;
+      }
       const dt = Math.min(now - before, 100);
       before = now;
       const one = span();
@@ -329,7 +367,13 @@ function useDrift(scroller: RefObject<HTMLDivElement | null>, lap: string, perLa
       }
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    const sight = new IntersectionObserver(([entry]) => {
+      inSight = entry.isIntersecting;
+      if (!inSight || frame) return;
+      before = performance.now();
+      frame = requestAnimationFrame(tick);
+    });
+    sight.observe(el);
 
     const enter = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && !whole) hover = true;
@@ -347,6 +391,7 @@ function useDrift(scroller: RefObject<HTMLDivElement | null>, lap: string, perLa
     for (const type of nudges) el.addEventListener(type, hold, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      sight.disconnect();
       el.removeEventListener('pointerenter', enter);
       el.removeEventListener('pointerleave', leave);
       for (const type of nudges) el.removeEventListener(type, hold);
@@ -360,10 +405,51 @@ function useDrift(scroller: RefObject<HTMLDivElement | null>, lap: string, perLa
  * It opens with photos of its own, which are nowhere else on the page, and carries on with
  * `more`: the rest of the page's photos in an order of its own. So a lap takes minutes, not
  * seconds. The button on its corner gives the photos the whole screen.
+ *
+ * Until it is near the screen it is only its own height of empty space.
  */
-function Band({ blocks, more, start, onOpen, onFull }: { blocks: Block<Photo>[]; more: Block<Photo>[]; start: number; onOpen: (id: string) => void; onFull: () => void }) {
+function Band({
+  blocks,
+  more,
+  start,
+  first,
+  onOpen,
+  onFull,
+}: {
+  blocks: Block<Photo>[];
+  more: () => Block<Photo>[];
+  start: number;
+  first?: boolean;
+  onOpen: (id: string) => void;
+  onFull: () => void;
+}) {
+  const section = useRef<HTMLElement>(null);
+  const near = useNear(section, first);
+
+  return (
+    <section ref={section} className="band" aria-label="A row of photos that scrolls sideways">
+      {near ? (
+        <BandRow blocks={blocks} more={more} start={start} first={first} onOpen={onOpen} />
+      ) : (
+        <div className="band-scroll" aria-hidden="true">
+          <ul className="bento-block" style={{ '--cols': 1, '--rows': 3 } as React.CSSProperties} />
+        </div>
+      )}
+      <button type="button" className="band-full" onClick={onFull} title="Full screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5" />
+        </svg>
+        <span className="sr-only">Full screen</span>
+      </button>
+    </section>
+  );
+}
+
+/** The row inside a band. Only the blocks in view, and a little to either side, have their photos in. */
+function BandRow({ blocks, more, start, first, onOpen }: { blocks: Block<Photo>[]; more: () => Block<Photo>[]; start: number; first?: boolean; onOpen: (id: string) => void }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const run = [...blocks, ...more];
+  const within = useMemo(rowLookout, []);
+  const run = useMemo(() => [...blocks, ...more()], [blocks, more]);
   const lap = run.map((b) => b.key).join(' ');
   const cols = run.reduce((sum, b) => sum + b.cols, 0);
   // A short run is repeated within each lap, so a lap is always wider than the screen.
@@ -374,29 +460,28 @@ function Band({ blocks, more, start, onOpen, onFull }: { blocks: Block<Photo>[];
 
   let at = start;
   /** One lap. Only the band's own photos, the first time round the second lap, count as being on the page. */
-  const lapOf = (n: number) =>
-    Array.from({ length: repeats }, (_, r) =>
+  const lapOf = (n: number) => {
+    // How far into the lap each block begins, in cells.
+    let across = 0;
+    return Array.from({ length: repeats }, (_, r) =>
       run.map((block, i) => {
         const real = n === 1 && r === 0 && i < blocks.length;
         const from = real ? at : 0;
         if (real) at += block.tiles.length;
-        return <BentoBlock key={`${n}-${r}-${block.key}`} block={block} start={from} band echo={!real} onOpen={onOpen} />;
+        // The drift starts at the head of the second lap, so that is filled in from the start.
+        // A band built ahead of time is seen before it moves there, at the head of the first.
+        const opening = across < 16 && (n === 1 || (n === 0 && first));
+        across += block.cols;
+        return <BentoBlock key={`${n}-${r}-${block.key}`} block={block} start={from} band echo={!real} first={opening} twin={`${r}-${i}`} onOpen={onOpen} />;
       }),
     );
+  };
 
   return (
-    <section className="band" aria-label="A row of photos that scrolls sideways">
-      {/* Focusable so the arrow keys can scroll it. */}
-      <div ref={scroller} className="band-scroll" tabIndex={0} role="group" aria-label="Photos, scroll sideways for more">
-        {Array.from({ length: laps }, (_, n) => lapOf(n))}
-      </div>
-      <button type="button" className="band-full" onClick={onFull} title="Full screen">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5" />
-        </svg>
-        <span className="sr-only">Full screen</span>
-      </button>
-    </section>
+    // Focusable so the arrow keys can scroll it.
+    <div ref={scroller} className="band-scroll" tabIndex={0} role="group" aria-label="Photos, scroll sideways for more">
+      <Lookouts value={within}>{Array.from({ length: laps }, (_, n) => lapOf(n))}</Lookouts>
+    </div>
   );
 }
 
@@ -453,22 +538,30 @@ function FullScreen({ photos, onOpen, onClose }: { photos: Photo[]; onOpen: (id:
   // With few photos one lap can be narrower than the screen: repeat it until it is not.
   const repeats = fit && cols ? Math.max(1, Math.ceil((fit.across * 1.25 + 2) / cols)) : 1;
   useDrift(scroller, blocks.map((b) => b.key).join(' '), blocks.length * repeats, 2, true);
+  const within = useMemo(rowLookout, []);
 
   let at = 0;
   return (
     <dialog ref={dialog} className="full" aria-label="Every photo, full screen" onClose={onClose} style={{ '--rows': rows || undefined } as React.CSSProperties}>
       <div ref={scroller} className="band-scroll full-scroll" tabIndex={0} role="group" aria-label="Photos, scroll sideways for more">
-        {fit &&
-          [0, 1].map((n) =>
-            Array.from({ length: repeats }, (_, r) =>
-              blocks.map((block) => {
-                const real = n === 1 && r === 0;
-                const from = real ? at : 0;
-                if (real) at += block.tiles.length;
-                return <BentoBlock key={`${n}-${r}-${block.key}`} block={block} start={from} band echo={!real} unit={fit.unit} onOpen={onOpen} />;
-              }),
-            ),
-          )}
+        <Lookouts value={within}>
+          {fit &&
+            [0, 1].map((n) => {
+              // How far into the lap each block begins, in cells.
+              let across = 0;
+              return Array.from({ length: repeats }, (_, r) =>
+                blocks.map((block, i) => {
+                  const real = n === 1 && r === 0;
+                  const from = real ? at : 0;
+                  if (real) at += block.tiles.length;
+                  // It opens at the head of the second lap: that screenful is filled in from the start.
+                  const opening = n === 1 && across < fit.across + 2;
+                  across += block.cols;
+                  return <BentoBlock key={`${n}-${r}-${block.key}`} block={block} start={from} band echo={!real} unit={fit.unit} first={opening} twin={`${r}-${i}`} onOpen={onOpen} />;
+                }),
+              );
+            })}
+        </Lookouts>
       </div>
       <button type="button" className="full-close" onClick={() => dialog.current?.close()} aria-label="Leave full screen">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -479,7 +572,10 @@ function FullScreen({ photos, onOpen, onClose }: { photos: Photo[]; onOpen: (id:
   );
 }
 
-function BentoBlock({ block, start, eager, band, echo, unit, onOpen }: BlockProps) {
+/** One block of tiles. It always holds its shape and its place; the tiles are only in it while it is near. */
+function BentoBlock({ block, start, eager, band, echo, unit, first, twin, onOpen }: BlockProps) {
+  const ref = useRef<HTMLUListElement>(null);
+  const near = useNear(ref, first);
   const style = {
     '--cols': block.cols,
     '--rows': block.rows,
@@ -488,15 +584,16 @@ function BentoBlock({ block, start, eager, band, echo, unit, onOpen }: BlockProp
   } as React.CSSProperties;
 
   return (
-    <ul className="bento-block" style={style} aria-hidden={echo || undefined}>
-      {block.tiles.map((tile, i) => (
-        <BentoTile key={`${tile.photo.id}-${i}`} tile={tile} order={start + i} eager={eager} band={band} echo={echo} unit={unit} onOpen={onOpen} />
-      ))}
+    <ul ref={ref} className="bento-block" style={style} aria-hidden={echo || undefined} data-twin={twin}>
+      {near &&
+        block.tiles.map((tile, i) => (
+          <BentoTile key={`${tile.photo.id}-${i}`} tile={tile} order={start + i} eager={eager} band={band} echo={echo} unit={unit} onOpen={onOpen} />
+        ))}
     </ul>
   );
 }
 
-function BentoTile({ tile, order, eager, band, echo, unit, onOpen }: Omit<BlockProps, 'block' | 'start'> & { tile: Tile<Photo>; order: number }) {
+function BentoTile({ tile, order, eager, band, echo, unit, onOpen }: Omit<BlockProps, 'block' | 'start' | 'first' | 'twin'> & { tile: Tile<Photo>; order: number }) {
   const { photo } = tile;
   // In a row of square cells the picture fills its tile, so it is drawn as wide as the tile
   // or as wide as its own shape makes it at the tile's height, whichever is more. In cells.

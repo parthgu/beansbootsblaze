@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DogId } from '../data/dogs';
 import { alt, names, niceDate, src, srcSet, type Photo } from '../data/photos';
+import { useNear } from '../lib/near';
 import { Glyph } from './Glyph';
 
 /** Who is in a photo, as their marks: a bean, a boot, a blaze. */
@@ -42,22 +43,7 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
     <>
       <ul className="wall">
         {photos.map((photo, i) => (
-          <li key={photo.id} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` } as React.CSSProperties}>
-            <button type="button" className="wall-photo" onClick={() => setCurrent(photo.id)}>
-              <img
-                src={src(photo, 800)}
-                srcSet={srcSet(photo, 800)}
-                sizes="(max-width: 480px) 50vw, (max-width: 900px) 34vw, 290px"
-                alt={alt(photo)}
-                width={photo.w}
-                height={photo.h}
-                loading="lazy"
-                decoding="async"
-                style={{ backgroundColor: photo.color }}
-              />
-              <Who dogs={photo.dogs} />
-            </button>
-          </li>
+          <Print key={photo.id} photo={photo} tilt={((i * 37) % 5) - 2} first={i < FIRST} onOpen={setCurrent} />
         ))}
       </ul>
       {index >= 0 && (
@@ -70,6 +56,44 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
         />
       )}
     </>
+  );
+}
+
+/** How many prints are on the wall from the start. The rest wait until they are near the screen. */
+const FIRST = 12;
+
+/**
+ * One print on the wall. It always takes up its place, at the photo's own shape, so the wall
+ * never rearranges itself; the picture and its button are only there while it is near the screen.
+ */
+function Print({ photo, tilt, first, onOpen }: { photo: Photo; tilt: number; first: boolean; onOpen: (id: string) => void }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const near = useNear(ref, first);
+
+  return (
+    <li ref={ref} style={{ '--tilt': `${tilt}deg` } as React.CSSProperties}>
+      {near ? (
+        <button type="button" className="wall-photo" onClick={() => onOpen(photo.id)}>
+          <img
+            src={src(photo, 800)}
+            srcSet={srcSet(photo, 800)}
+            sizes="(max-width: 480px) 50vw, (max-width: 900px) 34vw, 290px"
+            alt={alt(photo)}
+            width={photo.w}
+            height={photo.h}
+            loading="lazy"
+            decoding="async"
+            style={{ backgroundColor: photo.color }}
+          />
+          <Who dogs={photo.dogs} />
+        </button>
+      ) : (
+        // The same frame, holding the photo's place in its colour.
+        <span className="wall-photo" aria-hidden="true">
+          <span className="wall-blank" style={{ aspectRatio: `${photo.w} / ${photo.h}`, backgroundColor: photo.color }} />
+        </span>
+      )}
+    </li>
   );
 }
 

@@ -2,11 +2,12 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { BlobNotFoundError, del, head, list, put } from '@vercel/blob';
+import { del, list, put } from '@vercel/blob';
 import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
 import type { DogId } from '../data/dogs';
 import { SIZES, type Photo, type PhotoRecord } from '../data/photos';
+import { RECORD, everyPhoto, type Shelf } from './photo-index';
 
 /**
  * Where the photos live.
@@ -19,6 +20,9 @@ import { SIZES, type Photo, type PhotoRecord } from '../data/photos';
  * Nothing is ever edited in place: adding a photo writes four new files and taking one down
  * deletes them, so two people uploading at once cannot tread on each other, and a file can be
  * cached for ever because its name changes whenever its contents do.
+ *
+ * One more file, photos/index.<hash>, is a copy of every record in one place, so that listing
+ * the whole collection is two requests and not one for each photo. See photo-index.ts.
  *
  * On Vercel the files are in a Blob store. On your own machine, with no store connected, they
  * are in public/photos/ (git-ignored), so the site runs and uploads can be tried out without
@@ -33,48 +37,24 @@ const ONE_YEAR = 365 * 24 * 60 * 60;
 /** The size whose dimensions are written down. */
 const MAIN = 800;
 
-interface Shelf {
-  all(): Promise<Photo[]>;
-  has(name: string): Promise<boolean>;
-  put(name: string, body: Buffer, type: string): Promise<void>;
-  remove(names: string[]): Promise<void>;
-}
-
 const blobShelf: Shelf = {
-  async all() {
-    const records: { url: string }[] = [];
+  async list(prefix = '') {
+    const found: { name: string; url: string }[] = [];
     let cursor: string | undefined;
     do {
-      const page = await list({ prefix: `${FOLDER}/`, cursor, limit: 1000 });
-      records.push(...page.blobs.filter((blob) => blob.pathname.endsWith('.json')));
+      const page = await list({ prefix: `${FOLDER}/${prefix}`, cursor, limit: 1000 });
+      found.push(...page.blobs.map((blob) => ({ name: blob.pathname.slice(FOLDER.length + 1), url: blob.url })));
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
-
-    const photos: Photo[] = [];
-    // A dozen at a time. This whole list is remembered until a photo is added or taken down,
-    // so the records are read fresh each time rather than remembered a second time here.
-    for (let i = 0; i < records.length; i += 12) {
-      const batch = await Promise.all(
-        records.slice(i, i + 12).map(async ({ url }) => {
-          const response = await fetch(url, { cache: 'no-store' });
-          // Taken down between the listing and now.
-          if (response.status === 404) return null;
-          if (!response.ok) throw new Error(`Could not read ${url}: ${response.status}`);
-          return { ...((await response.json()) as PhotoRecord), url: url.slice(0, -'.json'.length) };
-        }),
-      );
-      photos.push(...batch.filter((photo) => photo !== null));
-    }
-    return photos;
+    return found;
   },
-  async has(name) {
-    try {
-      await head(`${FOLDER}/${name}`);
-      return true;
-    } catch (error) {
-      if (error instanceof BlobNotFoundError) return false;
-      throw error;
-    }
+  async read({ url }) {
+    // Everything read here is remembered until a photo is added or taken down (see getPhotos),
+    // so it is read fresh each time rather than remembered a second time.
+    const response = await fetch(url, { cache: 'no-store' });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Could not read ${url}: ${response.status}`);
+    return response.text();
   },
   async put(name, body, type) {
     await put(`${FOLDER}/${name}`, body, { access: 'public', contentType: type, cacheControlMaxAge: ONE_YEAR, allowOverwrite: true });
@@ -87,22 +67,15 @@ const blobShelf: Shelf = {
 const LOCAL = path.join(process.cwd(), 'public', FOLDER);
 
 const localShelf: Shelf = {
-  async all() {
+  async list(prefix = '') {
     const names = await fs.readdir(LOCAL).catch(() => [] as string[]);
-    return Promise.all(
-      names
-        .filter((name) => name.endsWith('.json'))
-        .map(async (name) => ({
-          ...(JSON.parse(await fs.readFile(path.join(LOCAL, name), 'utf8')) as PhotoRecord),
-          url: `/${FOLDER}/${name.slice(0, -'.json'.length)}`,
-        })),
-    );
+    return names.filter((name) => name.startsWith(prefix)).map((name) => ({ name, url: `/${FOLDER}/${name}` }));
   },
-  has: (name) =>
-    fs.access(path.join(LOCAL, name)).then(
-      () => true,
-      () => false,
-    ),
+  read: ({ name }) =>
+    fs.readFile(path.join(LOCAL, name), 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    }),
   async put(name, body) {
     await fs.mkdir(LOCAL, { recursive: true });
     await fs.writeFile(path.join(LOCAL, name), body);
@@ -127,7 +100,7 @@ const newestFirst = (a: Photo, b: Photo) =>
  * Every photo, newest first. Remembered until a photo is added or taken down, so the gallery
  * pages are still built once and served as plain files.
  */
-export const getPhotos = unstable_cache(async (): Promise<Photo[]> => (await shelf().all()).sort(newestFirst), ['photos'], {
+export const getPhotos = unstable_cache(async (): Promise<Photo[]> => (await everyPhoto(shelf())).sort(newestFirst), ['photos'], {
   tags: [PHOTOS_TAG],
 });
 
@@ -147,13 +120,9 @@ export async function addPhoto(file: Buffer, about: { dogs: DogId[]; date: strin
   const v = digest.slice(10, 18);
   const store = shelf();
 
-  if (await store.has(`${id}.${v}.json`)) {
-    const record = (await store.all()).find((photo) => photo.id === id);
-    if (record) {
-      const { url: _url, ...rest } = record;
-      return { record: rest, fresh: false };
-    }
-  }
+  const [already] = await store.list(`${id}.${v}.json`);
+  const said = already && (await store.read(already));
+  if (said) return { record: JSON.parse(said) as PhotoRecord, fresh: false };
 
   const sized = new Map<number, Buffer>();
   try {
@@ -186,11 +155,13 @@ export async function addPhoto(file: Buffer, about: { dogs: DogId[]; date: strin
 /** Takes a photo down for good. False if there was no such photo. */
 export async function removePhoto(id: string): Promise<boolean> {
   const store = shelf();
-  const photo = (await store.all()).find((p) => p.id === id);
-  if (!photo) return false;
-  const stem = `${photo.id}.${photo.v}`;
+  // Its files are the ones whose names begin with its id: the record and each size of the picture.
+  const files = (await store.list(`${id}.`)).map((file) => file.name);
+  const record = files.find((name) => RECORD.test(name));
+  if (!record) return false;
   // The record first, so a half-finished removal never leaves a photo with missing pictures.
-  await store.remove([`${stem}.json`]);
-  await store.remove(SIZES.map((size) => `${stem}-${size}.webp`));
+  await store.remove([record]);
+  const pictures = files.filter((name) => name !== record);
+  if (pictures.length) await store.remove(pictures);
   return true;
 }
