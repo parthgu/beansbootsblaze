@@ -53,7 +53,7 @@ const HOP: Keyframe[] = [
 ];
 
 export function Hero() {
-  const hero = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const park = useRef<Playground | null>(null);
   const last = useRef<Element | null>(null);
@@ -64,14 +64,14 @@ export function Hero() {
   // Keep the yard clear of the heading, however the heading wraps.
   useEffect(() => {
     const measure = () => {
-      if (!hero.current || !copy.current) return;
+      if (!stage.current || !copy.current) return;
       // The heading is pinned to the top of the window (see site.css), so its height is
-      // how much of the hero it takes up.
-      setHeadroom(Math.round((copy.current.offsetHeight / hero.current.offsetHeight) * 100) / 100);
+      // how much of the park's window it takes up.
+      setHeadroom(Math.round((copy.current.offsetHeight / stage.current.offsetHeight) * 100) / 100);
     };
     measure();
     const ro = new ResizeObserver(measure);
-    if (hero.current) ro.observe(hero.current);
+    if (stage.current) ro.observe(stage.current);
     if (copy.current) ro.observe(copy.current);
     return () => ro.disconnect();
   }, []);
@@ -107,76 +107,84 @@ export function Hero() {
     hit.firstElementChild?.animate(HOP, { duration: pressed ? 620 : 480, easing: 'ease-out' });
   }, []);
 
+  const remote = (
+    <div className="remote" role="group" aria-label="Set something off in the park">
+      <button type="button" className="remote-button is-bell" onClick={() => park.current?.ringBell()}>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 4.5c-4.7 0-7.6 3.5-7.6 8.2 0 4.4-1.1 6.3-2.4 7.8-.9 1 0 2.5 1.3 2.5h17.4c1.3 0 2.2-1.5 1.3-2.5-1.3-1.5-2.4-3.4-2.4-7.8 0-4.7-2.9-8.2-7.6-8.2Z" />
+          <circle cx="16" cy="26.3" r="2.5" />
+        </svg>
+        <span>Doorbell</span>
+      </button>
+      <button type="button" className="remote-button is-squirrel" disabled={busy} onClick={() => park.current?.spotSquirrel()}>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M8.6 14.5h14.8c.3 6.8-2.8 12-7.4 13.5-4.6-1.5-7.7-6.7-7.4-13.5Z" />
+          <path className="cap" d="M6.6 13.6c0-4.3 4.2-7.2 9.4-7.2s9.4 2.9 9.4 7.2c0 .9-.7 1.5-1.6 1.5H8.2c-.9 0-1.6-.6-1.6-1.5Z" />
+          <path className="cap" d="M15 7c0-1.7.8-3 2.4-3.6" fill="none" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+        <span>Squirrel!</span>
+      </button>
+      <button type="button" className="remote-button is-hydrant" disabled={busy} onClick={() => park.current?.spray()}>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 3.8c3.4 4.6 8.2 9.4 8.2 14.7a8.2 8.2 0 0 1-16.4 0c0-5.3 4.8-10.1 8.2-14.7Z" />
+          <path className="shine" d="M12.4 18.6c0 2.2 1.3 3.9 3.2 4.5" fill="none" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+        <span>Hydrant</span>
+      </button>
+      {/* Only the park and the title make any noise, so the switch lives here with them. */}
+      <button
+        type="button"
+        className="remote-sound"
+        aria-pressed={!muted}
+        onClick={() => {
+          sfx.unlock();
+          sfx.muted = !muted;
+        }}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" />
+          {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" />}
+        </svg>
+        <span className="sr-only">{muted ? 'Turn sound on' : 'Turn sound off'}</span>
+      </button>
+    </div>
+  );
+
   let n = 0;
   return (
-    <section className="hero" ref={hero} style={{ '--headroom': headroom } as React.CSSProperties}>
-      <div className="sky" aria-hidden="true">
-        <span className="sun" />
-        <i /><i /><i /><i />
-      </div>
-      <Yard headroom={headroom} footroom={0.15} park={park} onElsewhere={touchSky} />
-      <div className="hero-copy" ref={copy}>
-        <h1 className="wordmark" aria-label="Beans, Boots & Blaze">
-          {LINES.map((line, l) => (
-            <span key={l} className="wm-line" aria-hidden="true">
-              {line.map((piece) => {
-                const i = n++;
-                const mark = 'mark' in piece ? piece.mark : null;
-                return (
-                  <span
-                    key={i}
-                    className={`wm-piece${mark ? ` is-mark is-${mark}` : ''}`}
-                    data-at={piece.at}
-                    style={{ '--at': piece.at, '--i': i } as React.CSSProperties}
-                  >
-                    <span>{mark === 'beans' ? <Glyph id="beans" /> : mark === 'blaze' ? <Glyph id="blaze" /> : piece.ch}</span>
-                  </span>
-                );
-              })}
-            </span>
-          ))}
-        </h1>
-      </div>
-
-      <div className="remote" role="group" aria-label="Set something off in the park">
-        <button type="button" className="remote-button is-bell" onClick={() => park.current?.ringBell()}>
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M16 4.5c-4.7 0-7.6 3.5-7.6 8.2 0 4.4-1.1 6.3-2.4 7.8-.9 1 0 2.5 1.3 2.5h17.4c1.3 0 2.2-1.5 1.3-2.5-1.3-1.5-2.4-3.4-2.4-7.8 0-4.7-2.9-8.2-7.6-8.2Z" />
-            <circle cx="16" cy="26.3" r="2.5" />
-          </svg>
-          <span>Doorbell</span>
-        </button>
-        <button type="button" className="remote-button is-squirrel" disabled={busy} onClick={() => park.current?.spotSquirrel()}>
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M8.6 14.5h14.8c.3 6.8-2.8 12-7.4 13.5-4.6-1.5-7.7-6.7-7.4-13.5Z" />
-            <path className="cap" d="M6.6 13.6c0-4.3 4.2-7.2 9.4-7.2s9.4 2.9 9.4 7.2c0 .9-.7 1.5-1.6 1.5H8.2c-.9 0-1.6-.6-1.6-1.5Z" />
-            <path className="cap" d="M15 7c0-1.7.8-3 2.4-3.6" fill="none" strokeWidth="2.2" strokeLinecap="round" />
-          </svg>
-          <span>Squirrel!</span>
-        </button>
-        <button type="button" className="remote-button is-hydrant" disabled={busy} onClick={() => park.current?.spray()}>
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M16 3.8c3.4 4.6 8.2 9.4 8.2 14.7a8.2 8.2 0 0 1-16.4 0c0-5.3 4.8-10.1 8.2-14.7Z" />
-            <path className="shine" d="M12.4 18.6c0 2.2 1.3 3.9 3.2 4.5" fill="none" strokeWidth="2.2" strokeLinecap="round" />
-          </svg>
-          <span>Hydrant</span>
-        </button>
-        {/* Only the park and the title make any noise, so the switch lives here with them. */}
-        <button
-          type="button"
-          className="remote-sound"
-          aria-pressed={!muted}
-          onClick={() => {
-            sfx.unlock();
-            sfx.muted = !muted;
-          }}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" />
-            {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" />}
-          </svg>
-          <span className="sr-only">{muted ? 'Turn sound on' : 'Turn sound off'}</span>
-        </button>
+    <section className="hero" style={{ '--headroom': headroom } as React.CSSProperties}>
+      {/* The park's window. It holds still for the first stretch of scrolling while the
+          title shrinks away behind the hills, then scrolls off like anything else. */}
+      <div className="hero-stage" ref={stage}>
+        <div className="sky" aria-hidden="true">
+          <span className="sun" />
+          <i /><i /><i /><i />
+        </div>
+        <Yard headroom={headroom} footroom={0.15} park={park} onElsewhere={touchSky} />
+        {/* Between the sky and the park: in front of the sun, behind the hills. */}
+        <div className="hero-copy" ref={copy}>
+          <h1 className="wordmark" aria-label="Beans, Boots & Blaze">
+            {LINES.map((line, l) => (
+              <span key={l} className="wm-line" aria-hidden="true">
+                {line.map((piece) => {
+                  const i = n++;
+                  const mark = 'mark' in piece ? piece.mark : null;
+                  return (
+                    <span
+                      key={i}
+                      className={`wm-piece${mark ? ` is-mark is-${mark}` : ''}`}
+                      data-at={piece.at}
+                      style={{ '--at': piece.at, '--i': i } as React.CSSProperties}
+                    >
+                      <span>{mark === 'beans' ? <Glyph id="beans" /> : mark === 'blaze' ? <Glyph id="blaze" /> : piece.ch}</span>
+                    </span>
+                  );
+                })}
+              </span>
+            ))}
+          </h1>
+        </div>
+        {remote}
       </div>
     </section>
   );

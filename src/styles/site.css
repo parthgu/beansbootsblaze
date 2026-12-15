@@ -167,11 +167,14 @@ main {
 
 .hero {
   position: relative;
+  clip-path: inset(0);
+}
+.hero-stage {
+  position: relative;
   height: 100svh;
   min-height: 600px;
   max-height: 1300px;
   overflow: hidden;
-  clip-path: inset(0);
   /* The sky. The meadow is drawn over it and runs off the bottom of the screen. */
   background: linear-gradient(180deg, var(--butter) 0%, #ffdf66 38%, var(--butter-soft) 70%);
 }
@@ -255,11 +258,44 @@ main {
   justify-content: center;
   gap: 0.24em;
   padding-bottom: var(--sag);
-  font-size: clamp(3rem, 0.5rem + 7.1vw, 8.4rem);
+  font-size: clamp(3.2rem, 0.4rem + 8.1vw, 9.8rem);
   line-height: 1;
   white-space: nowrap;
   color: var(--blue);
 }
+
+/* The first stretch of scrolling does not move the park at all. It holds still while the
+   title shrinks and sinks behind the hills, like the sun going down; only then does the
+   page scroll on. The scrolling itself drives it (no script), so it can never lag behind.
+   A browser that cannot do that skips the pause: the title stays put and the park simply
+   slides up over it. */
+@keyframes wm-sink {
+  to { scale: 0.46; translate: 0 var(--sink); }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero {
+      --pause: 36vh;
+    }
+    .hero::after {
+      content: '';
+      display: block;
+      height: var(--pause);
+    }
+    .hero-stage {
+      position: sticky;
+      top: 0;
+    }
+    .wordmark {
+      --sink: 1.8em;
+      transform-origin: 50% 0;
+      animation: wm-sink cubic-bezier(0.4, 0, 0.7, 1) both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 var(--pause);
+    }
+  }
+}
+
 .wm-line {
   display: flex;
   align-items: baseline;
@@ -319,7 +355,8 @@ main {
     flex-direction: column;
     align-items: center;
     gap: 0;
-    font-size: clamp(3.6rem, 21vw, 6.6rem);
+    --sink: 3em;
+    font-size: clamp(3.8rem, 22.5vw, 7.2rem);
     line-height: 0.92;
   }
   .wm-line:nth-child(1) { rotate: -4deg; translate: -0.2em 0; }
