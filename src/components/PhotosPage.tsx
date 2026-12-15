@@ -7,27 +7,20 @@ import { DOGS, type DogId } from '../data/dogs';
 import { PHOTOS, alt, season, src, srcSet, year, type Photo } from '../data/photos';
 import { inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
 
-// ---------- The finer filters, all read off the date each photo was taken ----------
+// ---------- The finer filters, read off the date each photo was taken ----------
 
-function timeOfDay(p: Photo): string | null {
-  if (!p.date) return null;
-  const hour = +p.date.slice(11, 13);
-  return hour < 5 ? 'Night' : hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : hour < 21 ? 'Evening' : 'Night';
-}
-
-// Three questions about when, and one about where. Each is one row in the filter panel:
+// Two questions about when, and one about where. Each is one row in the filter panel:
 // a single bar with a handful of choices on it, not a heap of loose buttons.
 const FACETS = [
   { key: 'year', label: 'Year', of: year, order: null },
   { key: 'season', label: 'Season', of: season, order: ['Spring', 'Summer', 'Autumn', 'Winter'] },
-  { key: 'time', label: 'Time of day', of: timeOfDay, order: ['Morning', 'Afternoon', 'Evening', 'Night'] },
   { key: 'place', label: 'Place', of: (p: Photo) => p.place, order: null },
 ] as const;
 
 type FacetKey = (typeof FACETS)[number]['key'];
 type Picked = Record<FacetKey, string[]>;
 
-const NOTHING: Picked = { year: [], season: [], time: [], place: [] };
+const NOTHING: Picked = { year: [], season: [], place: [] };
 
 /** Only the values some photo actually has. A group with none is left out altogether. */
 const GROUPS = FACETS.map((facet) => {
