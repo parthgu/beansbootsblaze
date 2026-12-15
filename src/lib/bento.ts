@@ -50,7 +50,10 @@ export interface Block<P> {
   maxWidth?: number;
 }
 
-export type Segment<P> = { kind: 'bento'; blocks: Block<P>[] } | { kind: 'band'; blocks: Block<P>[] };
+export type Segment<P> =
+  | { kind: 'bento'; blocks: Block<P>[] }
+  /** `more` carries the band on with photos from the rest of the page, so a lap of it is a long one. */
+  | { kind: 'band'; blocks: Block<P>[]; more: Block<P>[] };
 
 // ---------- Seeding ----------
 
@@ -230,6 +233,20 @@ function band<P extends Sized>(photos: P[]): Block<P>[] {
   return blocks;
 }
 
+/** The most photos a band borrows from the rest of the page. Enough for several minutes a lap. */
+const BORROW = 60;
+
+/**
+ * A band and what it carries on with. Its own photos come first and appear nowhere else on
+ * the page. After them come the others, in an order of this band's own, so that a lap takes
+ * minutes rather than seconds and no two bands are the same film.
+ */
+function bandOf<P extends Sized>(own: P[], all: P[]): Segment<P> {
+  const mine = new Set(own.map((p) => p.id));
+  const others = shuffled(all.filter((p) => !mine.has(p.id)), own[0].id).slice(0, BORROW);
+  return { kind: 'band', blocks: band(own), more: band(others) };
+}
+
 /**
  * The whole page: a bento, then a sideways band, then more bento, and so on for as long
  * as there are photos. With only a handful the band is dropped: going round and round the
@@ -245,6 +262,7 @@ export function layout<P extends Sized>(photos: P[], narrow: boolean): Segment<P
   const segments: Segment<P>[] = [];
   let at = 0;
   const take = (count: number) => photos.slice(at, (at += count));
+  const bandWith = (own: P[]) => bandOf(own, photos);
 
   // Open with one block that has a big photo in it.
   const room = n < 16 ? n - BAND_MIN : n - BAND_MIN - 3;
@@ -253,7 +271,7 @@ export function layout<P extends Sized>(photos: P[], narrow: boolean): Segment<P
   at = top.used;
 
   if (n < 16) {
-    segments.push({ kind: 'band', blocks: band(take(n - at)) });
+    segments.push(bandWith(take(n - at)));
     return segments;
   }
 
@@ -262,15 +280,120 @@ export function layout<P extends Sized>(photos: P[], narrow: boolean): Segment<P
     const bandSize = n < 20 ? BAND_MIN : n < 40 ? 8 : 10;
     const bentoSize = 11 + (hash(photos[at].id + 'chunk') % 5);
     if (round === 0) {
-      segments.push({ kind: 'band', blocks: band(take(Math.min(bandSize, left - 3))) });
+      segments.push(bandWith(take(Math.min(bandSize, left - 3))));
     } else if (left < bentoSize + bandSize + 3) {
       segments.push({ kind: 'bento', blocks: pack(take(left), { narrow }).blocks });
     } else {
       segments.push({ kind: 'bento', blocks: pack(take(bentoSize), { narrow }).blocks });
-      segments.push({ kind: 'band', blocks: band(take(bandSize)) });
+      segments.push(bandWith(take(bandSize)));
     }
   }
   return segments;
+}
+
+// ---------- Full screen ----------
+
+/**
+ * Cuts a hole `w` cells by `h` into upright tiles, none bigger than two by three, and adds
+ * them to `slots`. A wide hole is cut in two until it is narrow; a column two wide becomes a
+ * stack of threes and twos, and a column one wide a stack of pairs.
+ */
+function carve(slots: Slot[], x: number, y: number, w: number, h: number, seed: number) {
+  if (w < 1 || h < 1) return;
+  const roll = (salt: string) => hash(`${seed}/${x}/${y}/${w}/${h}/${salt}`);
+
+  if (w >= 3) {
+    if (h >= 4 && roll('way') % 5 < 3) {
+      // Across, into two shorter holes, neither of them a single row.
+      const top = 2 + (roll('top') % (h - 3));
+      carve(slots, x, y, w, top, seed);
+      carve(slots, x, y + top, w, h - top, seed);
+    } else {
+      // Down, taking a column two wide off one side.
+      const left = roll('side') % 2 === 0;
+      carve(slots, left ? x : x + w - 2, y, 2, h, seed);
+      carve(slots, left ? x + 2 : x, y, w - 2, h, seed);
+    }
+    return;
+  }
+
+  for (let at = 0; at < h; ) {
+    const left = h - at;
+    if (w === 1) {
+      // Pairs, with one single somewhere when the height is odd.
+      const step = left === 1 || (left % 2 === 1 && roll(`one${at}`) % 3 === 0) ? 1 : 2;
+      slots.push([x, y + at, 1, step]);
+      at += step;
+    } else if (left === 1) {
+      slots.push([x, y + at, 1, 1], [x + 1, y + at, 1, 1]);
+      at += 1;
+    } else {
+      const step = left === 3 || (left >= 5 && roll(`three${at}`) % 2 === 0) ? 3 : 2;
+      // Now and then a square is two slim ones side by side instead.
+      if (step === 2 && roll(`split${at}`) % 4 === 0) slots.push([x, y + at, 1, 2], [x + 1, y + at, 1, 2]);
+      else slots.push([x, y + at, 2, step]);
+      at += step;
+    }
+  }
+}
+
+/** One big photo in a corner of a `w` by `h` patch, and the rest of the patch cut up around it. */
+function patch(slots: Slot[], x: number, y: number, w: number, h: number, seed: number, sideways: boolean) {
+  // Sized so that what is left over is never a single row.
+  const [bw, bh] = sideways ? [4, 3] : h === 3 ? [2, 3] : h === 5 ? [3, 3] : [3, 4];
+  const onLeft = seed % 2 === 0;
+  const onTop = (seed >>> 1) % 2 === 0;
+  const bx = onLeft ? x : x + w - bw;
+  const by = onTop ? y : y + h - bh;
+  const besideX = onLeft ? x + bw : x;
+  const restY = onTop ? y + bh : y;
+  slots.push([bx, by, bw, bh]);
+  if (h > bh && (seed >>> 2) % 2 === 0) {
+    // The leftover rows run the whole width.
+    carve(slots, besideX, by, w - bw, bh, seed);
+    carve(slots, x, restY, w, h - bh, seed);
+  } else {
+    // The column beside it runs the whole height.
+    carve(slots, besideX, y, w - bw, h, seed);
+    carve(slots, bx, restY, bw, h - bh, seed);
+  }
+}
+
+/**
+ * Blocks as tall as you like, laid end to end, for the photos to fill a whole screen with.
+ *
+ * The hand-drawn templates above only come three or four rows tall, so these are worked out
+ * instead: each block has a big photo in a corner (two patches of that, one above the other,
+ * when there is the height), with smaller upright tiles cut to fit around it. Seeded like
+ * everything else, so the same photos at the same height always come out the same.
+ *
+ * It goes round for ever, so the last block is topped up with photos from the middle of the
+ * run rather than left with holes.
+ */
+export function fullScreen<P extends Sized>(photos: readonly P[], rows: number): Block<P>[] {
+  const n = photos.length;
+  const blocks: Block<P>[] = [];
+  let spare = Math.floor(n / 2);
+
+  for (let at = 0; at < n; ) {
+    const seed = hash(photos[at].id + rows + 'full');
+    const cols = 5 + (seed % 3);
+    const slots: Slot[] = [];
+    if (rows >= 7) {
+      // Two patches. Where they meet moves about from block to block, so no line runs the whole way along.
+      const upper = 3 + ((seed >>> 4) % (rows - 5));
+      patch(slots, 0, 0, cols, upper, seed, isWide(photos[at]));
+      patch(slots, 0, upper, cols, rows - upper, ~seed >>> 0, false);
+    } else {
+      patch(slots, 0, 0, cols, rows, seed, isWide(photos[at]));
+    }
+
+    const mine = photos.slice(at, at + slots.length);
+    while (mine.length < slots.length) mine.push(photos[spare++ % n]);
+    blocks.push(fill({ name: 'full', cols, rows, slots }, mine, `full${rows}-${photos[at].id}`));
+    at += slots.length;
+  }
+  return blocks;
 }
 
 /** Every photo in the order it appears on the page. */
