@@ -1,0 +1,12 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.DS_Store
+*.local
+
+# Original photos stay on your machine: they carry exact GPS coordinates.
+# Only the resized, metadata-stripped copies in public/photos are published.
+photos/*
+!photos/README.md

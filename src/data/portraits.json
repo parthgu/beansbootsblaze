@@ -1,0 +1,32 @@
+{
+  "beans-pack": {
+    "src": "/portraits/beans-pack.05f5a6f63f.webp",
+    "w": 1100,
+    "h": 920
+  },
+  "boots-pack": {
+    "src": "/portraits/boots-pack.11228dc663.webp",
+    "w": 1100,
+    "h": 920
+  },
+  "blaze-pack": {
+    "src": "/portraits/blaze-pack.d1449b630c.webp",
+    "w": 1100,
+    "h": 920
+  },
+  "beans-page": {
+    "src": "/portraits/beans-page.6803f618e7.webp",
+    "w": 1100,
+    "h": 920
+  },
+  "boots-page": {
+    "src": "/portraits/boots-page.ea5ac48b85.webp",
+    "w": 1100,
+    "h": 920
+  },
+  "blaze-page": {
+    "src": "/portraits/blaze-page.f63587f1a5.webp",
+    "w": 1100,
+    "h": 920
+  }
+}
