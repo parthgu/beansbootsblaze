@@ -264,34 +264,21 @@ main {
   color: var(--blue);
 }
 
-/* The first stretch of scrolling does not move the park at all. It holds still while the
-   title shrinks and sinks behind the hills, like the sun going down; only then does the
-   page scroll on. The scrolling itself drives it (no script), so it can never lag behind.
-   A browser that cannot do that skips the pause: the title stays put and the park simply
-   slides up over it. */
-@keyframes wm-sink {
-  to { scale: 0.46; translate: 0 var(--sink); }
+/* As the page scrolls, the title shrinks away towards the top of the sky while the park
+   comes up over it, so it seems to drop back behind the hills. Nothing is held up: the
+   page starts moving with the first touch of the wheel. The scrolling itself drives the
+   shrinking (no script), so it can never lag behind. A browser that cannot do that keeps
+   the title at full size and simply lets the park slide over it. */
+@keyframes wm-shrink {
+  to { scale: 0.42; }
 }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero {
-      --pause: 36vh;
-    }
-    .hero::after {
-      content: '';
-      display: block;
-      height: var(--pause);
-    }
-    .hero-stage {
-      position: sticky;
-      top: 0;
-    }
     .wordmark {
-      --sink: 1.8em;
       transform-origin: 50% 0;
-      animation: wm-sink cubic-bezier(0.4, 0, 0.7, 1) both;
+      animation: wm-shrink linear both;
       animation-timeline: scroll(root block);
-      animation-range: 0 var(--pause);
+      animation-range: 0 var(--shrink-over, 32vh);
     }
   }
 }
@@ -355,7 +342,8 @@ main {
     flex-direction: column;
     align-items: center;
     gap: 0;
-    --sink: 3em;
+    /* Three lines deep, so it has further to go. */
+    --shrink-over: 44vh;
     font-size: clamp(3.8rem, 22.5vw, 7.2rem);
     line-height: 0.92;
   }

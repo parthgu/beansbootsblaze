@@ -153,8 +153,7 @@ export function Hero() {
   let n = 0;
   return (
     <section className="hero" style={{ '--headroom': headroom } as React.CSSProperties}>
-      {/* The park's window. It holds still for the first stretch of scrolling while the
-          title shrinks away behind the hills, then scrolls off like anything else. */}
+      {/* The park's window: the sky, the title in front of it, and the park in front of that. */}
       <div className="hero-stage" ref={stage}>
         <div className="sky" aria-hidden="true">
           <span className="sun" />
