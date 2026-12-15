@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 /** Lighting shared by the yard and the dog portraits, so they read as one world. */
 export function addLights(scene: THREE.Scene, shadowExtent = 80): THREE.DirectionalLight {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xf3c9d6, 1.55));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xffe3b0, 1.55));
+  const sun = new THREE.DirectionalLight(0xfff0d2, 2.1);
   sun.position.set(-58, 96, 18);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);

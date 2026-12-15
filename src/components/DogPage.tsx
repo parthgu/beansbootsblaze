@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Boot } from './Boot';
+import { DogDoor } from './DogDoor';
 import { DogPortrait } from './DogPortrait';
 import { Paw } from './Paw';
 import { PhotoWall } from './PhotoWall';
@@ -13,12 +14,12 @@ const PHOTOS_TITLE: Record<DogId, string> = {
   blaze: 'Caught on camera, briefly.',
 };
 
-// Four paws, four boots: one stands on each of her fact cards.
+// Four paws, four boots, in four colours.
 const BOOT_RACK: { kind: 'rain' | 'snow'; color: string; trim?: string }[] = [
-  { kind: 'rain', color: '#ffcf3f', trim: '#fff6d6' },
-  { kind: 'snow', color: '#e8588f', trim: '#8d2552' },
-  { kind: 'rain', color: '#5fa8ee', trim: '#e3f1ff' },
-  { kind: 'snow', color: '#9b7be0', trim: '#4f3a8a' },
+  { kind: 'rain', color: '#ffd74a', trim: '#fff8e6' },
+  { kind: 'snow', color: '#fff8e6', trim: '#d6437f' },
+  { kind: 'rain', color: '#6fbdf5', trim: '#e3f1ff' },
+  { kind: 'snow', color: '#3443c4', trim: '#222c8c' },
 ];
 
 // left %, top %, size px, turn deg
@@ -27,7 +28,7 @@ const FLOATING_BOOTS: [number, number, number, number][] = [
   [66, 14, 60, 30], [80, 76, 70, -14], [91, 22, 84, 16], [94, 66, 56, -32], [36, 88, 54, -8],
 ];
 
-const BEAN_COLORS = ['#58a85c', '#f2a23a', '#e8588f', '#8a5a36', '#f6d04d', '#6aa9e9'];
+const BEAN_COLORS = ['#ffd74a', '#f56aa5', '#ff5a36', '#fff8e6', '#8a5a36', '#6fbdf5'];
 // left %, top %, size px, turn deg
 const BEANS: [number, number, number, number][] = [
   [3, 13, 92, -30], [12, 70, 58, 40], [7, 88, 104, 12], [24, 22, 50, 80], [33, 84, 70, -50],
@@ -113,43 +114,36 @@ export function DogPage({ id }: { id: DogId }) {
   const next = DOGS[(DOGS.findIndex((d) => d.id === id) + 1) % DOGS.length];
 
   return (
-    <div className={`dog-page is-${id}`} style={{ '--accent': dog.accent } as React.CSSProperties}>
+    <div className={`dog-page is-${id}`}>
       <section className="dog-hero">
         <Motif id={id} />
         <div className="dog-hero-inner">
           <div className="dog-title">
             <h1>{dog.name}</h1>
             <p>{dog.tagline}</p>
+            <dl className="dog-facts">
+              {dog.facts.map((fact) => (
+                <div key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <DogPortrait id={id} kind="page" />
+          <DogDoor id={id} />
         </div>
       </section>
 
-      <section className="dog-facts">
-        <dl>
-          {dog.facts.map((fact, i) => (
-            <div key={fact.label}>
-              {id === 'boots' && <Boot className="fact-boot" {...BOOT_RACK[i % BOOT_RACK.length]} />}
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-          <div>
-            {id === 'boots' && <Boot className="fact-boot" {...BOOT_RACK[3]} />}
-            <dt>Photos</dt>
-            <dd>{photos.length}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="dog-photos">
+      <section className="dog-photos scallop">
         <h2>{PHOTOS_TITLE[id]}</h2>
         {photos.length ? <PhotoWall photos={photos} /> : <p className="empty">No photos of {dog.name} yet.</p>}
       </section>
 
-      <Link href={`/${next.id}`} className="dog-next" style={{ '--accent': next.accent } as React.CSSProperties}>
-        <span>Next up</span>
-        <strong>{next.name}</strong>
+      <Link href={`/${next.id}`} className={`dog-next is-${next.id}`} data-sfx={`bark:${next.id}`}>
+        <span>
+          Now meet <strong>{next.name}</strong>
+        </span>
+        <DogPortrait id={next.id} kind="pack" />
       </Link>
     </div>
   );

@@ -1,20 +1,37 @@
 :root {
-  --pink: #fce8ef;
-  --pink-deep: #f8d3df;
-  --sky: #e5f1fc;
-  --cream: #fff8ec;
+  /* Sunshine, and the three dogs. Everything on the site is one of these or a tint of one. */
+  --butter: #ffd74a;
+  --butter-deep: #f4b92b;
+  --butter-soft: #ffeda3;
+  --cream: #fff8e6;
   --white: #ffffff;
-  --blue: #3d7be0;
-  --blue-deep: #2b60c2;
-  --ink: #27447d;
-  --ink-soft: #5b76a8;
+  --sky: #a6d9ff;
+  --sky-deep: #6fbdf5;
+  --grass: #a9de8f;
 
-  --display: var(--font-display), 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
+  /* Writing is blueberry, never black. */
+  --ink: #252e7a;
+  --ink-soft: #5a63a6;
+  --blue: #3443c4;
+  --blue-deep: #222c8c;
+
+  --beans: #3fae62;
+  --beans-deep: #2a8748;
+  --boots: #f56aa5;
+  --boots-deep: #d6437f;
+  --blaze: #ff5a36;
+  --blaze-deep: #d93a18;
+
+  --display: var(--font-display), 'Arial Rounded MT Bold', ui-rounded, system-ui, sans-serif;
   --body: var(--font-body), ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --radius: 28px;
-  --shadow-soft: 0 14px 30px -18px rgb(39 68 125 / 0.45);
+  --radius: 30px;
   --page: min(1180px, 100% - 2.5rem);
+  /* A soft shadow that is the colour of the writing, so nothing ever looks sooty. */
+  --shadow-soft: 0 18px 30px -20px rgb(37 46 122 / 0.5);
+  /* The bounce everything shares: a little past the mark, then back. */
+  --spring: cubic-bezier(0.3, 1.7, 0.5, 1);
+  --spring-soft: cubic-bezier(0.3, 1.35, 0.5, 1);
 
   color-scheme: light;
 }
@@ -32,11 +49,12 @@ html {
 
 body {
   margin: 0;
-  background: var(--pink);
+  background: var(--page-bg, var(--cream));
   color: var(--ink);
   font-family: var(--body);
-  font-size: 1.0625rem;
-  line-height: 1.55;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -44,10 +62,10 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--blue);
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+  line-height: 0.98;
+  letter-spacing: 0;
   margin: 0;
   text-wrap: balance;
 }
@@ -65,6 +83,7 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 img {
@@ -72,10 +91,15 @@ img {
   max-width: 100%;
 }
 
+::selection {
+  background: var(--boots);
+  color: var(--white);
+}
+
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 4px solid var(--blue);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .sr-only {
@@ -86,6 +110,16 @@ img {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.glyph {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: currentColor;
+}
+.glyph.is-beans { color: var(--beans); rotate: 14deg; }
+.glyph.is-boots { color: var(--boots); }
+.glyph.is-blaze { color: var(--blaze); }
 
 @media (prefers-reduced-motion: reduce) {
   html {
