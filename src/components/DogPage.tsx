@@ -144,10 +144,7 @@ export function DogPage({ id }: { id: DogId }) {
               );
             })}
           </ul>
-          <p>
-            Hears the doorbell in <strong>{dog.mind.reaction} seconds</strong>. These are the same dials that steer {dog.name} round{' '}
-            <Link href="/">the park</Link>.
-          </p>
+          <p>Hears the doorbell in {dog.mind.reaction} seconds.</p>
         </div>
       </section>
 

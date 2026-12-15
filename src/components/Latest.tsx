@@ -3,9 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PHOTOS, onThisDay, type Photo } from '../data/photos';
-import { ARROW_RIGHT } from '../lib/sprites';
 import { PhotoWall } from './PhotoWall';
-import { Sprite } from './Sprite';
 
 /**
  * The photos laid out on the picnic blanket on the home page. The page is built ahead of
@@ -27,7 +25,6 @@ export function Latest() {
         <div className="blanket-foot">
           <Link href="/photos" className="button">
             See all {PHOTOS.length} photos
-            <Sprite art={ARROW_RIGHT} style={{ '--sp': '3px' } as React.CSSProperties} />
           </Link>
         </div>
       </div>

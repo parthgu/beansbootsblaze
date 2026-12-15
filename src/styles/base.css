@@ -23,9 +23,9 @@
   --sand: #f6e3b8;
   --sand-alt: #f1daa6;
 
-  /* Text is the colour of their coats. */
-  --ink: #2b2a31;
-  --ink-soft: #55535f;
+  /* Navy, not black: the only black things here are the dogs. */
+  --ink: #2a3670;
+  --ink-soft: #56619a;
 
   --cream: #fff8ea;
   --cream-side: #dccba9;
