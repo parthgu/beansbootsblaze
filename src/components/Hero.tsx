@@ -16,9 +16,9 @@ export function Hero() {
   useEffect(() => {
     const measure = () => {
       if (!hero.current || !copy.current) return;
-      const h = hero.current.getBoundingClientRect();
-      const c = copy.current.getBoundingClientRect();
-      setHeadroom(Math.round(((c.bottom - h.top) / h.height) * 100) / 100);
+      // The heading is pinned to the top of the window (see site.css), so its height is
+      // how much of the hero it takes up.
+      setHeadroom(Math.round((copy.current.offsetHeight / hero.current.offsetHeight) * 100) / 100);
     };
     measure();
     const ro = new ResizeObserver(measure);

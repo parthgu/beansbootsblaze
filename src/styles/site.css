@@ -133,6 +133,7 @@ main {
   min-height: 600px;
   max-height: 1300px;
   overflow: hidden;
+  clip-path: inset(0);
   /* The sky. The meadow is drawn over it and runs off the bottom of the screen. */
   background: linear-gradient(180deg, #fbdde8 0%, var(--pink) 30%, #fff1e4 62%);
 }
@@ -175,9 +176,17 @@ main {
   to { translate: calc(100vw + 40rem) 0; }
 }
 
-.hero-copy {
-  position: absolute;
+/* The heading stays exactly where it is while the page scrolls, and the park slides up over
+   it. It is pinned to the window but only shows through the hero (that is what the hero's
+   clip-path is for), and it sits behind the park, whose canvas is see-through where there
+   is sky. No script involved, so it cannot lag behind the scroll. */
+.hero .yard {
   z-index: 2;
+}
+
+.hero-copy {
+  position: fixed;
+  z-index: 1;
   inset: 0 0 auto;
   padding: clamp(5rem, 4rem + 4vh, 7rem) 1.25rem 0.6rem;
   text-align: center;
