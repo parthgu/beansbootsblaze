@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Viewer } from './PhotoWall';
-import { DOGS, DOG_BY_ID, type DogId } from '../data/dogs';
+import { Viewer, Who } from './PhotoWall';
+import { Sprite } from './Sprite';
+import { DOGS, type DogId } from '../data/dogs';
 import { PHOTOS, alt, monthName, season, src, srcSet, year, type Photo } from '../data/photos';
 import { inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
+import { BONE, FACES, SLIDERS } from '../lib/sprites';
 
 // ---------- The finer filters, all read off the date each photo was taken ----------
 
@@ -108,43 +110,38 @@ export function Photos() {
     return () => window.removeEventListener('keydown', key);
   }, [filtering]);
 
-  let seen = 0;
-
   return (
     <div className="photos-page">
       <header className="page-head">
         <h1>Every photo.</h1>
-        <p className="lede">Tap a name to see just them. Tap two to catch them together.</p>
+        <p>Tap a name to see just them. Tap two to catch them together.</p>
       </header>
 
-      <div className="chips" role="group" aria-label="Who is in the photo">
-        {DOGS.map((dog) => (
-          <button
-            key={dog.id}
-            type="button"
-            className="chip"
-            aria-pressed={who.includes(dog.id)}
-            style={{ '--accent': dog.accent } as React.CSSProperties}
-            onClick={() => toggleDog(dog.id)}
-          >
-            <i aria-hidden="true" />
-            {dog.name}
-          </button>
-        ))}
+      <div className="chips">
+        <div className="chip-group" role="group" aria-label="Who is in the photo">
+          {DOGS.map((dog) => (
+            <button
+              key={dog.id}
+              type="button"
+              className="chip"
+              aria-pressed={who.includes(dog.id)}
+              style={{ '--accent': dog.accent } as React.CSSProperties}
+              onClick={() => toggleDog(dog.id)}
+            >
+              <Sprite art={FACES[dog.id]} />
+              {dog.name}
+            </button>
+          ))}
+        </div>
         <button
           ref={filterButton}
           type="button"
           className="chip is-filter"
           aria-expanded={filtering}
           aria-controls={panelId}
-          data-active={active > 0}
           onClick={() => setFiltering((now) => !now)}
         >
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M3 6h14M3 14h14" />
-            <circle cx="7.5" cy="6" r="2.4" />
-            <circle cx="12.5" cy="14" r="2.4" />
-          </svg>
+          <Sprite art={SLIDERS} />
           Filter
           {active > 0 && (
             <span className="chip-count">
@@ -154,11 +151,22 @@ export function Photos() {
           )}
         </button>
         <button type="button" className="chip is-fetch" onClick={fetchOne} disabled={!shown.length}>
+          <Sprite art={BONE} />
           Fetch me one
         </button>
+        <p className="tally" role="status">
+          <span>
+            {shown.length} {shown.length === 1 ? 'photo' : 'photos'}
+          </span>
+          {active > 0 && (
+            <button type="button" className="text-button" onClick={() => setPicked(NOTHING)}>
+              Clear {active === 1 ? 'filter' : `${active} filters`}
+            </button>
+          )}
+        </p>
       </div>
 
-      <div id={panelId} className="filters" hidden={!filtering}>
+      <div id={panelId} className="filters block" hidden={!filtering}>
         {GROUPS.map((group) => (
           <div key={group.key} className="filter-group" role="group" aria-labelledby={`${panelId}-${group.key}`}>
             <h2 id={`${panelId}-${group.key}`}>{group.label}</h2>
@@ -167,7 +175,7 @@ export function Photos() {
                 <button
                   key={value}
                   type="button"
-                  className="chip is-small"
+                  className="chip"
                   aria-pressed={picked[group.key].includes(value)}
                   onClick={() => toggle(group.key, value)}
                 >
@@ -194,17 +202,6 @@ export function Photos() {
         </div>
       </div>
 
-      <p className="tally" role="status">
-        <span>
-          {shown.length} {shown.length === 1 ? 'photo' : 'photos'}
-        </span>
-        {active > 0 && (
-          <button type="button" className="text-button" onClick={() => setPicked(NOTHING)}>
-            Clear {active === 1 ? 'filter' : `${active} filters`}
-          </button>
-        )}
-      </p>
-
       {shown.length === 0 ? (
         <div className="empty">
           <p>No photos like that yet. Somebody should take one.</p>
@@ -213,22 +210,17 @@ export function Photos() {
           </button>
         </div>
       ) : (
-        segments.map((segment, s) => {
-          const first = seen;
-          seen += segment.blocks.reduce((sum, b) => sum + b.tiles.length, 0);
-          if (segment.kind === 'band') return <Band key={s} blocks={segment.blocks} start={first} onOpen={setOpen} />;
-          let at = first;
-          const blocks = segment.blocks.map((block) => {
-            const start = at;
-            at += block.tiles.length;
-            return <BentoBlock key={block.key} block={block} start={start} eager={s === 0} onOpen={setOpen} />;
-          });
-          return (
+        segments.map((segment, s) =>
+          segment.kind === 'band' ? (
+            <Band key={s} blocks={segment.blocks} onOpen={setOpen} />
+          ) : (
             <div key={s} className="bento">
-              {blocks}
+              {segment.blocks.map((block) => (
+                <BentoBlock key={block.key} block={block} eager={s === 0} onOpen={setOpen} />
+              ))}
             </div>
-          );
-        })
+          ),
+        )
       )}
 
       {index >= 0 && (
@@ -246,8 +238,6 @@ export function Photos() {
 
 interface BlockProps {
   block: Block<Photo>;
-  /** Where this block's first photo comes in the page order. */
-  start: number;
   eager?: boolean;
   band?: boolean;
   /** A repeat of a block already on the page, there only to keep the band going round. */
@@ -264,7 +254,7 @@ interface BlockProps {
  * stops while it is being hovered, touched or focused, and never starts for anyone
  * who has asked their device for less motion.
  */
-function Band({ blocks, start, onOpen }: { blocks: Block<Photo>[]; start: number; onOpen: (id: string) => void }) {
+function Band({ blocks, onOpen }: { blocks: Block<Photo>[]; onOpen: (id: string) => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const lap = blocks.map((b) => b.key).join(' ');
   // A short run is repeated within each lap, so a lap is always wider than the screen.
@@ -323,15 +313,10 @@ function Band({ blocks, start, onOpen }: { blocks: Block<Photo>[]; start: number
     };
   }, [lap, blocks.length, repeats]);
 
-  let at = start;
-  const real = blocks.map((block) => {
-    const from = at;
-    at += block.tiles.length;
-    return <BentoBlock key={block.key} block={block} start={from} band onOpen={onOpen} />;
-  });
+  const real = blocks.map((block) => <BentoBlock key={block.key} block={block} band onOpen={onOpen} />);
   const echo = (lapKey: string, from = 0) =>
     Array.from({ length: repeats - from }, (_, r) =>
-      blocks.map((block) => <BentoBlock key={`${lapKey}${r}-${block.key}`} block={block} start={0} band echo onOpen={onOpen} />),
+      blocks.map((block) => <BentoBlock key={`${lapKey}${r}-${block.key}`} block={block} band echo onOpen={onOpen} />),
     );
 
   return (
@@ -347,7 +332,7 @@ function Band({ blocks, start, onOpen }: { blocks: Block<Photo>[]; start: number
   );
 }
 
-function BentoBlock({ block, start, eager, band, echo, onOpen }: BlockProps) {
+function BentoBlock({ block, eager, band, echo, onOpen }: BlockProps) {
   const style = {
     '--cols': block.cols,
     '--rows': block.rows,
@@ -357,27 +342,23 @@ function BentoBlock({ block, start, eager, band, echo, onOpen }: BlockProps) {
 
   return (
     <ul className="bento-block" style={style} aria-hidden={echo || undefined}>
-      {block.tiles.map((tile, i) => (
-        <BentoTile key={tile.photo.id} tile={tile} order={start + i} eager={eager} band={band} echo={echo} onOpen={onOpen} />
+      {block.tiles.map((tile) => (
+        <BentoTile key={tile.photo.id} tile={tile} eager={eager} band={band} echo={echo} onOpen={onOpen} />
       ))}
     </ul>
   );
 }
 
-function BentoTile({ tile, order, eager, band, echo, onOpen }: Omit<BlockProps, 'block' | 'start'> & { tile: Tile<Photo>; order: number }) {
+function BentoTile({ tile, eager, band, echo, onOpen }: Omit<BlockProps, 'block'> & { tile: Tile<Photo> }) {
   const { photo } = tile;
   // The big feature tiles are wider than the 800px file on a sharp screen, so let the browser choose.
   const big = !band && tile.share >= 0.45;
-  // Big tiles lean less, or the corners swing a long way.
-  const lean = (((order * 37) % 5) - 2) * (tile.w * tile.h >= 9 ? 0.4 : 1);
-
   return (
     <li
       className="tile"
-      data-big={tile.w * tile.h >= 9 || undefined}
-      style={{ gridColumn: `${tile.col + 1} / span ${tile.w}`, gridRow: `${tile.row + 1} / span ${tile.h}`, '--tilt': `${lean}deg` } as React.CSSProperties}
+      style={{ gridColumn: `${tile.col + 1} / span ${tile.w}`, gridRow: `${tile.row + 1} / span ${tile.h}` }}
     >
-      <button type="button" className="wall-photo" tabIndex={echo ? -1 : undefined} onClick={() => onOpen(photo.id)}>
+      <button type="button" className="print" tabIndex={echo ? -1 : undefined} onClick={() => onOpen(photo.id)}>
         <img
           src={src(photo, 800)}
           // Let the browser pick the smallest file that still looks sharp at this tile's size.
@@ -390,11 +371,7 @@ function BentoTile({ tile, order, eager, band, echo, onOpen }: Omit<BlockProps, 
           decoding="async"
           style={{ backgroundColor: photo.color }}
         />
-        <span className="wall-dots" aria-hidden="true">
-          {photo.dogs.map((d) => (
-            <i key={d} style={{ background: DOG_BY_ID[d].accent }} />
-          ))}
-        </span>
+        <Who photo={photo} />
       </button>
     </li>
   );

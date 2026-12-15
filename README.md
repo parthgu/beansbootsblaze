@@ -12,6 +12,9 @@ doorbell to ruin everything. The rest of the site is their
 photos, sortable by who is in them and when they were taken, plus a page for
 each dog dressed up as its name.
 
+The rest of the site is the same park seen from above: a checkered lawn, with
+everything on it built from the same blocks as the dogs.
+
 ## Running it
 
 ```sh
@@ -52,13 +55,17 @@ iPhone `.heic` files work on a Mac (the script converts them with `sips`).
 | `src/play/playground.ts` | Camera, dragging and throwing, speech bubbles. |
 | `src/app/` | The routes: home, `/photos`, one page per dog. |
 | `src/components/` | What those pages are made of. |
+| `src/components/BlockWord.tsx` | The dogs' names as block lettering. Only the letters they need are drawn. |
+| `src/lib/sprites.ts` | Every small picture (faces, paw, flowers, flames…), drawn a pixel at a time. |
+| `src/styles/base.css` | The colours, the block size, and the three rules the look is built on. |
 | `scripts/ingest.mjs` | The photo pipeline. |
 | `scripts/portraits.mjs` | Draws the dog portraits to image files. |
 
 While `npm run dev` is running, `/lab` shows every dog in every pose, which is
-the quickest way to tune how they look.
+the quickest way to tune how they look, and `/lab/kit` shows every sprite and
+block letter on one sheet.
 
-The portraits in "Meet the pack" and at the top of each dog's page are the same
+The portraits on the home page and at the top of each dog's page are the same
 models as the park, drawn once and saved as images. After changing how a dog
 looks, run `npm run portraits` to redraw them (it uses your installed Chrome)
 and commit the result.
@@ -93,5 +100,5 @@ and a `mind`:
 ## Built with
 
 Next.js, React, TypeScript and three.js, hosted on Vercel. No model files,
-textures or sound files: the dogs, the park and the barks are all generated in
-code.
+textures, icon sets or sound files: the dogs, the park, the lettering, the
+little pictures and the barks are all generated in code.

@@ -1,107 +1,92 @@
 import Link from 'next/link';
-import { Boot } from './Boot';
+import { BlockWord, type BlockText } from './BlockWord';
 import { DogPortrait } from './DogPortrait';
-import { Paw } from './Paw';
 import { PhotoWall } from './PhotoWall';
-import { DOGS, DOG_BY_ID, type DogId } from '../data/dogs';
+import { Sprite } from './Sprite';
+import { DOGS, DOG_BY_ID, type DogId, type DogMind } from '../data/dogs';
 import { PHOTOS } from '../data/photos';
+import { ARROW_RIGHT, BEAN, BOOT, FLAME, PAW } from '../lib/sprites';
 
 /** Each dog's page is dressed as their name: beans, boots, and a blaze. */
 const PHOTOS_TITLE: Record<DogId, string> = {
-  beans: 'A hill of Beans.',
-  boots: 'Where the boots have been.',
-  blaze: 'Caught on camera, briefly.',
+  beans: 'A hill of Beans',
+  boots: 'Where the boots have been',
+  blaze: 'Caught on camera, briefly',
 };
 
-// Four paws, four boots: one stands on each of her fact cards.
-const BOOT_RACK: { kind: 'rain' | 'snow'; color: string; trim?: string }[] = [
-  { kind: 'rain', color: '#ffcf3f', trim: '#fff6d6' },
-  { kind: 'snow', color: '#e8588f', trim: '#8d2552' },
-  { kind: 'rain', color: '#5fa8ee', trim: '#e3f1ff' },
-  { kind: 'snow', color: '#9b7be0', trim: '#4f3a8a' },
+/**
+ * The dials from `mind` in src/data/dogs.ts, which are what steer each dog round the park
+ * on the home page. Shown out of ten. Speed is measured against the fastest a dog can go.
+ */
+const DIALS: { label: string; of: (mind: DogMind) => number }[] = [
+  { label: 'Speed', of: (m) => m.speed / 50 },
+  { label: 'Stamina', of: (m) => m.stamina },
+  { label: 'Toy drive', of: (m) => m.toyDrive },
+  { label: 'Tug of war', of: (m) => m.strength },
+  { label: 'Keeps the toy', of: (m) => m.keeper },
+  { label: 'Barking', of: (m) => m.barky },
+  { label: 'Starts games', of: (m) => m.social },
 ];
 
-// left %, top %, size px, turn deg
-const FLOATING_BOOTS: [number, number, number, number][] = [
-  [3, 14, 96, -18], [15, 68, 64, 24], [27, 18, 58, 14], [45, 10, 72, -26], [52, 80, 88, 12],
-  [66, 14, 60, 30], [80, 76, 70, -14], [91, 22, 84, 16], [94, 66, 56, -32], [36, 88, 54, -8],
+// left %, top %, pixel size, colour
+const BEANS: [number, number, number, string][] = [
+  [3, 16, 9, '#58a85c'], [13, 74, 6, '#f06a9b'], [7, 90, 10, '#e8483f'], [24, 13, 5, '#5b8fe8'], [34, 86, 7, '#9b7be0'],
+  [45, 10, 6, '#e8483f'], [60, 91, 5, '#58a85c'], [70, 13, 9, '#f06a9b'], [81, 80, 7, '#5b8fe8'], [92, 30, 6, '#58a85c'],
+  [95, 88, 9, '#f2903a'], [86, 9, 5, '#9b7be0'], [49, 95, 8, '#5b8fe8'], [1, 46, 5, '#f2903a'],
 ];
 
-const BEAN_COLORS = ['#58a85c', '#f2a23a', '#e8588f', '#8a5a36', '#f6d04d', '#6aa9e9'];
-// left %, top %, size px, turn deg
-const BEANS: [number, number, number, number][] = [
-  [3, 13, 92, -30], [12, 70, 58, 40], [7, 88, 104, 12], [24, 22, 50, 80], [33, 84, 70, -50],
-  [45, 9, 62, 20], [60, 90, 54, 64], [69, 11, 96, -18], [80, 78, 76, 36], [91, 30, 56, -70],
-  [95, 86, 92, 8], [86, 5, 46, 50], [49, 96, 80, -24], [1, 44, 52, 60],
+// left %, top %, boot colour, sole colour
+const WELLIES: [number, number, string, string][] = [
+  [4, 15, '#ffd25e', '#fff6d6'], [16, 70, '#f06a9b', '#8d2552'], [45, 11, '#9b7be0', '#4f3a8a'], [53, 82, '#ffd25e', '#fff6d6'],
+  [67, 13, '#f06a9b', '#8d2552'], [81, 78, '#5b8fe8', '#e3f1ff'], [92, 22, '#ffd25e', '#fff6d6'], [36, 88, '#5b8fe8', '#e3f1ff'],
 ];
 
 function Motif({ id }: { id: DogId }) {
   if (id === 'beans') {
     return (
       <div className="motif motif-beans" aria-hidden="true">
-        {BEANS.map(([left, top, size, turn], i) => (
-          <i
+        {BEANS.map(([left, top, size, color], i) => (
+          <Sprite
             key={i}
-            style={{
-              left: `${left}%`,
-              top: `${top}%`,
-              width: size,
-              height: size * 0.62,
-              background: BEAN_COLORS[i % BEAN_COLORS.length],
-              rotate: `${turn}deg`,
-              animationDelay: `${-i * 0.7}s`,
-            }}
+            art={BEAN}
+            style={{ left: `${left}%`, top: `${top}%`, '--sp': `${size}px`, '--bean': color, animationDelay: `${-i * 0.27}s`, scale: i % 2 ? '-1 1' : undefined } as React.CSSProperties}
           />
         ))}
       </div>
     );
   }
   if (id === 'boots') {
-    // Boots drifting about the way beans do on Beans's page, over a trail of her white paw prints.
+    // Wellies bobbing in the pool, over a trail of her white paw prints.
     return (
       <div className="motif motif-boots" aria-hidden="true">
         {Array.from({ length: 13 }, (_, i) => {
           const x = 2 + i * 8;
           const y = 82 - i * 4.2 + Math.sin(i * 0.9) * 9 + (i % 2 ? 5 : -5);
-          return (
-            <span key={i} className="print" style={{ left: `${x}%`, top: `${y}%`, rotate: `${62 + (i % 2 ? 14 : -14)}deg`, animationDelay: `${i * 0.14}s` }}>
-              <Paw />
-            </span>
-          );
+          return <Sprite key={`p${i}`} art={PAW} className="print-step" style={{ left: `${x}%`, top: `${y}%`, rotate: '90deg' }} />;
         })}
-        {FLOATING_BOOTS.map(([left, top, size, turn], i) => (
-          <span
+        {WELLIES.map(([left, top, boot, sole], i) => (
+          <Sprite
             key={i}
-            className="floater"
-            style={{ left: `${left}%`, top: `${top}%`, width: size, rotate: `${turn}deg`, animationDelay: `${-i * 0.8}s` }}
-          >
-            <Boot {...BOOT_RACK[i % BOOT_RACK.length]} />
-          </span>
+            art={BOOT}
+            className="welly"
+            style={{ left: `${left}%`, top: `${top}%`, '--boot': boot, '--sole': sole, animationDelay: `${-i * 0.33}s`, scale: i % 2 ? '-1 1' : undefined } as React.CSSProperties}
+          />
         ))}
       </div>
     );
   }
-  const row = (count: number, seed: number) =>
-    Array.from({ length: count }, (_, i) => (
-      <svg
-        key={i}
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        style={{
-          height: `${52 + ((i * seed) % 48)}%`,
-          animationDelay: `${-((i * 0.37 * seed) % 1.6)}s`,
-          animationDuration: `${1.2 + ((i * 7) % 5) * 0.17}s`,
-        }}
-      >
-        <path d="M54 0C55 24 86 42 83 69 81 88 67 100 50 100S19 88 17 69C15 51 27 44 31 25 38 36 49 29 54 0Z" />
-      </svg>
-    ));
   return (
     <div className="motif motif-blaze" aria-hidden="true">
-      <div className="flames is-back">{row(11, 53)}</div>
-      <div className="flames is-front">{row(16, 31)}</div>
-      {Array.from({ length: 12 }, (_, i) => (
-        <i key={i} className="ember" style={{ left: `${6 + ((i * 61) % 88)}%`, animationDelay: `${-((i * 0.9) % 5)}s`, animationDuration: `${3.4 + (i % 4) * 0.7}s` }} />
+      <div className="flames">
+        {Array.from({ length: 17 }, (_, i) => (
+          <span key={i} className="flip" style={{ '--delay': `${-((i * 0.13) % 0.4)}s` } as React.CSSProperties}>
+            <Sprite art={FLAME[0]} />
+            <Sprite art={FLAME[1]} />
+          </span>
+        ))}
+      </div>
+      {Array.from({ length: 10 }, (_, i) => (
+        <i key={i} className="ember" style={{ left: `${6 + ((i * 61) % 88)}%`, animationDelay: `${-((i * 0.9) % 4)}s`, animationDuration: `${3.4 + (i % 4) * 0.7}s` }} />
       ))}
     </div>
   );
@@ -118,39 +103,66 @@ export function DogPage({ id }: { id: DogId }) {
         <Motif id={id} />
         <div className="dog-hero-inner">
           <div className="dog-title">
-            <h1>{dog.name}</h1>
+            <h1>
+              <span className="sr-only">{dog.name}</span>
+              <BlockWord text={dog.name.toUpperCase() as BlockText} />
+            </h1>
             <p>{dog.tagline}</p>
           </div>
           <DogPortrait id={id} kind="page" />
         </div>
       </section>
 
-      <section className="dog-facts">
-        <dl>
-          {dog.facts.map((fact, i) => (
+      <section className="dog-sheet">
+        <dl className="dog-facts block">
+          {dog.facts.map((fact) => (
             <div key={fact.label}>
-              {id === 'boots' && <Boot className="fact-boot" {...BOOT_RACK[i % BOOT_RACK.length]} />}
               <dt>{fact.label}</dt>
               <dd>{fact.value}</dd>
             </div>
           ))}
           <div>
-            {id === 'boots' && <Boot className="fact-boot" {...BOOT_RACK[3]} />}
             <dt>Photos</dt>
             <dd>{photos.length}</dd>
           </div>
         </dl>
+
+        <div className="dog-dials block">
+          <h2>How {dog.name} plays</h2>
+          <ul>
+            {DIALS.map(({ label, of }) => {
+              const score = Math.max(0, Math.min(10, Math.round(of(dog.mind) * 10)));
+              return (
+                <li key={label}>
+                  {label}
+                  <span className="pips" role="img" aria-label={`${score} out of 10`}>
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <i key={i} className={i < score ? 'is-on' : undefined} />
+                    ))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p>
+            Hears the doorbell in <strong>{dog.mind.reaction} seconds</strong>. These are the same dials that steer {dog.name} round{' '}
+            <Link href="/">the park</Link>.
+          </p>
+        </div>
       </section>
 
       <section className="dog-photos">
-        <h2>{PHOTOS_TITLE[id]}</h2>
+        <h2 className="sign">{PHOTOS_TITLE[id]}</h2>
         {photos.length ? <PhotoWall photos={photos} /> : <p className="empty">No photos of {dog.name} yet.</p>}
       </section>
 
-      <Link href={`/${next.id}`} className="dog-next" style={{ '--accent': next.accent } as React.CSSProperties}>
-        <span>Next up</span>
-        <strong>{next.name}</strong>
-      </Link>
+      <nav className="dog-next" aria-label="Next dog">
+        <Link href={`/${next.id}`} className={`block to-${next.id}`} aria-label={`Next: ${next.name}`}>
+          <DogPortrait id={next.id} kind="pack" />
+          <BlockWord text={next.name.toUpperCase() as BlockText} />
+          <Sprite art={ARROW_RIGHT} />
+        </Link>
+      </nav>
     </div>
   );
 }

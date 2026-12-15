@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PHOTOS, onThisDay, type Photo } from '../data/photos';
+import { ARROW_RIGHT } from '../lib/sprites';
 import { PhotoWall } from './PhotoWall';
+import { Sprite } from './Sprite';
 
 /**
- * The strip of photos on the home page. The page is built ahead of time, so it starts
- * with the newest photos; once it is open it checks today's date and, if there are
- * photos from this day in other years, shows those instead.
+ * The photos laid out on the picnic blanket on the home page. The page is built ahead of
+ * time, so it starts with the newest photos; once it is open it checks today's date and,
+ * if there are photos from this day in other years, shows those instead.
  */
 export function Latest() {
   const [memories, setMemories] = useState<Photo[]>([]);
@@ -19,14 +21,16 @@ export function Latest() {
 
   return (
     <section className="latest">
-      <h2>{memories.length ? 'On this day.' : 'Fresh off the camera roll.'}</h2>
-      <p className="lede">
-        {memories.length ? 'What they were up to on this date in other years.' : 'The newest ones, before they get buried.'}
-      </p>
-      <PhotoWall photos={strip} />
-      <Link href="/photos" className="button">
-        See all {PHOTOS.length} photos
-      </Link>
+      <h2 className="sign">{memories.length ? 'On this day, other years' : 'Fresh off the camera roll'}</h2>
+      <div className="blanket">
+        <PhotoWall photos={strip} />
+        <div className="blanket-foot">
+          <Link href="/photos" className="button">
+            See all {PHOTOS.length} photos
+            <Sprite art={ARROW_RIGHT} style={{ '--sp': '3px' } as React.CSSProperties} />
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }

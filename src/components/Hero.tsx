@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
+import { BlockWord } from './BlockWord';
 
 // The park is the heaviest thing on the site (it brings three.js with it), so it is
 // fetched on its own after the heading has painted, and never runs on the server.
@@ -34,7 +35,20 @@ export function Hero() {
       </div>
       <Yard headroom={headroom} />
       <div className="hero-copy" ref={copy}>
-        <h1>Beans, Boots &amp; Blaze.</h1>
+        <h1>
+          <span className="sr-only">Beans, Boots &amp; Blaze</span>
+          {/* The empty <i>s are line breaks that only switch on at narrower widths. */}
+          <span className="wordmark" aria-hidden="true">
+            <BlockWord text="BEANS" className="is-beans" />
+            <i />
+            <BlockWord text="BOOTS" className="is-boots" />
+            <i />
+            <span>
+              <BlockWord text="&" className="is-and" />
+              <BlockWord text="BLAZE" className="is-blaze" />
+            </span>
+          </span>
+        </h1>
         <p>Three dogs and a whole dog park. Throw a toy, ring the bell, pick somebody up.</p>
       </div>
     </section>

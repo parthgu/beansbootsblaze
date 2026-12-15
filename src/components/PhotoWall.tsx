@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DOG_BY_ID } from '../data/dogs';
 import { alt, names, niceDate, src, srcSet, type Photo } from '../data/photos';
+import { ARROW_RIGHT, CROSS, FACES } from '../lib/sprites';
+import { Sprite } from './Sprite';
 
 interface WallProps {
   photos: Photo[];
@@ -11,7 +12,18 @@ interface WallProps {
   onOpenChange?: (id: string | null) => void;
 }
 
-/** A wall of photos. Clicking one opens it large, with arrows to walk through the rest. */
+/** Whose photo it is: their faces, on a tab at the corner of the print. */
+export function Who({ photo }: { photo: Photo }) {
+  return (
+    <span className="print-who" aria-hidden="true">
+      {photo.dogs.map((d) => (
+        <Sprite key={d} art={FACES[d]} />
+      ))}
+    </span>
+  );
+}
+
+/** A grid of prints. Clicking one opens it large, with arrows to walk through the rest. */
 export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
   const [local, setLocal] = useState<string | null>(null);
   const current = open !== undefined ? open : local;
@@ -27,13 +39,13 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
   return (
     <>
       <ul className="wall">
-        {photos.map((photo, i) => (
-          <li key={photo.id} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` } as React.CSSProperties}>
-            <button type="button" className="wall-photo" onClick={() => setCurrent(photo.id)}>
+        {photos.map((photo) => (
+          <li key={photo.id}>
+            <button type="button" className="print" onClick={() => setCurrent(photo.id)}>
               <img
                 src={src(photo, 800)}
                 srcSet={srcSet(photo, 800)}
-                sizes="(max-width: 480px) 50vw, (max-width: 900px) 34vw, 290px"
+                sizes="(max-width: 760px) 46vw, (max-width: 1240px) 30vw, 360px"
                 alt={alt(photo)}
                 width={photo.w}
                 height={photo.h}
@@ -41,11 +53,7 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
                 decoding="async"
                 style={{ backgroundColor: photo.color }}
               />
-              <span className="wall-dots" aria-hidden="true">
-                {photo.dogs.map((d) => (
-                  <i key={d} style={{ background: DOG_BY_ID[d].accent }} />
-                ))}
-              </span>
+              <Who photo={photo} />
             </button>
           </li>
         ))}
@@ -101,32 +109,41 @@ export function Viewer({ photo, index, count, onClose, onStep }: ViewerProps) {
       }}
     >
       <figure>
-        <img
-          key={photo.id}
-          src={src(photo, 1600)}
-          alt={alt(photo)}
-          width={photo.w}
-          height={photo.h}
-          style={{ backgroundColor: photo.color, aspectRatio: `${photo.w} / ${photo.h}` }}
-        />
+        <div className="print">
+          <img
+            key={photo.id}
+            src={src(photo, 1600)}
+            alt={alt(photo)}
+            width={photo.w}
+            height={photo.h}
+            style={{ backgroundColor: photo.color, aspectRatio: `${photo.w} / ${photo.h}` }}
+          />
+        </div>
         <figcaption>
-          <strong>{names(photo) || 'The dogs'}</strong>
+          <strong className="viewer-who">
+            <span aria-hidden="true">
+              {photo.dogs.map((d) => (
+                <Sprite key={d} art={FACES[d]} />
+              ))}
+            </span>
+            {names(photo) || 'The dogs'}
+          </strong>
           {photo.caption && <span>{photo.caption}</span>}
           {details && <small>{details}</small>}
         </figcaption>
       </figure>
       {count > 1 && (
         <>
-          <button type="button" className="viewer-step is-prev" onClick={() => onStep(-1)} aria-label="Previous photo">
-            ←
+          <button type="button" className="chip viewer-step is-prev" onClick={() => onStep(-1)} aria-label="Previous photo">
+            <Sprite art={ARROW_RIGHT} />
           </button>
-          <button type="button" className="viewer-step is-next" onClick={() => onStep(1)} aria-label="Next photo">
-            →
+          <button type="button" className="chip viewer-step is-next" onClick={() => onStep(1)} aria-label="Next photo">
+            <Sprite art={ARROW_RIGHT} />
           </button>
         </>
       )}
-      <button type="button" className="viewer-close" onClick={() => ref.current?.close()} aria-label="Close">
-        ×
+      <button type="button" className="chip viewer-close" onClick={() => ref.current?.close()} aria-label="Close">
+        <Sprite art={CROSS} />
       </button>
       <span className="viewer-count" aria-hidden="true">
         {index + 1} / {count}

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { DOGS, type DogId } from '../data/dogs';
 import { portrait, type PortraitPose } from '../play/portrait';
 
-/** `pack` is the picture in "Meet the pack"; `page` is the one at the top of the dog's own page. */
+/** `pack` is the picture on the home page; `page` is the one at the top of the dog's own page. The cushions are
+ *  picked to stand out from the ground they sit on: the lawn at home, then sand, water and fire. */
 export const PORTRAIT_LOOKS: Record<'pack' | 'page', Record<DogId, { pose: PortraitPose; cushion: string }>> = {
   pack: {
     beans: { pose: 'sit', cushion: '#f3e3c4' },
@@ -12,9 +13,9 @@ export const PORTRAIT_LOOKS: Record<'pack' | 'page', Record<DogId, { pose: Portr
     blaze: { pose: 'bow', cushion: '#f7b7c8' },
   },
   page: {
-    beans: { pose: 'bow', cushion: '#f6d98a' },
+    beans: { pose: 'bow', cushion: '#8fb6f2' },
     boots: { pose: 'stand', cushion: '#f7a8c6' },
-    blaze: { pose: 'sit', cushion: '#3a323f' },
+    blaze: { pose: 'sit', cushion: '#ffd25e' },
   },
 };
 

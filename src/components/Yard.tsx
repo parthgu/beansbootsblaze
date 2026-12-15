@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { SPEAKER_OFF, SPEAKER_ON } from '../lib/sprites';
 import { Playground } from '../play/playground';
+import { Sprite } from './Sprite';
 import '../styles/yard.css';
 
 interface Props {
@@ -57,11 +59,8 @@ export function Yard({ headroom = 0 }: Props) {
       {failed ? (
         <p className="yard-fallback">The dogs need WebGL to come out and play, and this browser has it switched off.</p>
       ) : (
-        <button type="button" className="yard-sound" aria-pressed={!muted} onClick={() => setMuted((m) => !m)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" />
-            {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" />}
-          </svg>
+        <button type="button" className="chip yard-sound" aria-pressed={!muted} onClick={() => setMuted((m) => !m)}>
+          <Sprite art={muted ? SPEAKER_OFF : SPEAKER_ON} />
           <span className="sr-only">{muted ? 'Turn sound on' : 'Turn sound off'}</span>
         </button>
       )}

@@ -1,20 +1,61 @@
+/*
+ * The whole site is the dog park, and it is made of the same blocks as the dogs.
+ *
+ * Three rules hold everywhere:
+ *   - Sizes step in `--u`, one block. Corners are notched by a block, never rounded.
+ *   - Things that stick up out of the lawn have a face and a darker front (`.block`).
+ *   - Nothing glides. Movement happens in a couple of frames, like a sprite.
+ *
+ * The colours are the park's own: the lawn, the cottage roof, the hydrant, the flowers.
+ */
+
 :root {
-  --pink: #fce8ef;
-  --pink-deep: #f8d3df;
-  --sky: #e5f1fc;
-  --cream: #fff8ec;
+  /* One block. */
+  --u: 4px;
+  /* One square of lawn. */
+  --tile: clamp(30px, 2.2vw + 14px, 44px);
+
+  --lawn: #b3e29a;
+  --lawn-alt: #a6da8c;
+  --lawn-deep: #86c973;
+  --leaf: #5fae58;
+  --sky: #bfe4ff;
+  --sand: #f6e3b8;
+  --sand-alt: #f1daa6;
+
+  /* Text is the colour of their coats. */
+  --ink: #2b2a31;
+  --ink-soft: #55535f;
+
+  --cream: #fff8ea;
+  --cream-side: #dccba9;
   --white: #ffffff;
-  --blue: #3d7be0;
-  --blue-deep: #2b60c2;
-  --ink: #27447d;
-  --ink-soft: #5b76a8;
+  --blue: #5b8fe8;
+  --blue-side: #3c69bd;
+  --yellow: #ffd25e;
+  --yellow-side: #dba032;
+  --pink: #f06a9b;
+  --pink-side: #c2406f;
+  --red: #e8483f;
+  --red-side: #b02c27;
+  --green: #46a652;
+  --green-side: #2c7a3a;
+  --wood: #c98a5a;
+  --wood-side: #98623c;
 
-  --display: var(--font-display), 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
-  --body: var(--font-body), ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* The ground under the page. Each dog's page swaps these (see dogs.css). */
+  --ground: var(--lawn);
+  --ground-alt: var(--lawn-alt);
+  --ground-deep: var(--lawn-deep);
+  --text: var(--ink);
+  --text-soft: var(--ink-soft);
 
-  --radius: 28px;
-  --shadow-soft: 0 14px 30px -18px rgb(39 68 125 / 0.45);
+  --display: var(--font-display), ui-monospace, 'Courier New', monospace;
+  --body: var(--font-body), ui-rounded, 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
+
   --page: min(1180px, 100% - 2.5rem);
+  /* Two frames and done. */
+  --snap: 0.12s steps(2, jump-none);
 
   color-scheme: light;
 }
@@ -27,27 +68,31 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background: var(--pink);
-  color: var(--ink);
+  color: var(--text);
   font-family: var(--body);
+  font-weight: 500;
   font-size: 1.0625rem;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* The pixel face joins "fi" into something that reads as an A. */
+  font-variant-ligatures: none;
+  /* A checkerboard, the same one the 3D lawn is mown into. */
+  background-color: var(--ground);
+  background-image: conic-gradient(var(--ground-alt) 25%, transparent 0 50%, var(--ground-alt) 0 75%, transparent 0);
+  background-size: calc(var(--tile) * 2) calc(var(--tile) * 2);
+  background-position: 50% 0;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 600;
-  color: var(--blue);
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  line-height: 1;
   margin: 0;
   text-wrap: balance;
 }
@@ -72,10 +117,17 @@ img {
   max-width: 100%;
 }
 
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
 :focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 3px;
-  border-radius: 8px;
+  outline: var(--u) solid var(--ink);
+  outline-offset: calc(var(--u) * 2);
 }
 
 .sr-only {
@@ -87,8 +139,193 @@ img {
   white-space: nowrap;
 }
 
+/* ---------- Sprites and lettering ---------- */
+
+.sprite {
+  display: block;
+  flex: none;
+  width: calc(var(--sp, var(--u)) * var(--w));
+  height: auto;
+}
+
+.block-word {
+  display: block;
+  flex: none;
+  width: calc(var(--cell, 8px) * var(--w));
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.block-face { fill: var(--face, var(--ink)); }
+.block-lit { fill: var(--lit, var(--face, var(--ink))); }
+.block-side { fill: var(--side, #000); }
+
+/* Each name in its dog's colour. */
+.is-beans { --face: var(--green); --lit: #5cb766; --side: var(--green-side); }
+.is-boots { --face: var(--pink); --lit: #f884ae; --side: var(--pink-side); }
+.is-blaze { --face: var(--red); --lit: #f25f55; --side: var(--red-side); }
+.is-and { --face: var(--yellow); --lit: #ffda75; --side: var(--yellow-side); }
+
+/* A letter at a time, one block up and back down. */
+@keyframes hop {
+  0% { translate: 0 0; }
+  30% { translate: 0 -1px; }
+  70%, 100% { translate: 0 0; }
+}
+.block-letter {
+  animation: hop 0.42s step-end calc(var(--i) * 70ms + var(--wait, 0ms)) 1 backwards;
+}
+a:hover .block-letter,
+a:focus-visible .block-letter {
+  animation: hop-again 0.42s step-end calc(var(--i) * 70ms) 1;
+}
+@keyframes hop-again {
+  0% { translate: 0 0; }
+  30% { translate: 0 -1px; }
+  70%, 100% { translate: 0 0; }
+}
+
+/* ---------- Blocks ---------- */
+
+/*
+ * A slab standing on the lawn. The notched corners and the front face are all box-shadows,
+ * so a block needs no wrapper and nothing inside it is clipped. It reaches one `--b` past
+ * its box on every side and `--d` further at the bottom: leave room.
+ */
+.block,
+.button,
+.chip,
+.print,
+.sign {
+  --b: var(--u);
+  --d: calc(var(--u) * 2);
+  --fill: var(--cream);
+  --front: var(--cream-side);
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: var(--fill);
+  box-shadow:
+    calc(var(--b) * -1) 0 0 var(--fill),
+    var(--b) 0 0 var(--fill),
+    0 calc(var(--b) * -1) 0 var(--fill),
+    0 var(--b) 0 var(--fill),
+    calc(var(--b) * -1) var(--d) 0 var(--front),
+    var(--b) var(--d) 0 var(--front),
+    0 calc(var(--b) + var(--d)) 0 var(--front);
+}
+
+/* Blocks you can press sink into the lawn. */
+.button,
+.chip,
+.print {
+  transition: translate var(--snap), box-shadow var(--snap);
+}
+.button:hover,
+.chip:hover {
+  --d: var(--u);
+  translate: 0 var(--u);
+}
+.button:active,
+.chip:active,
+.chip[aria-pressed='true'],
+.chip[aria-expanded='true'] {
+  --d: 0px;
+  translate: 0 calc(var(--u) * 2);
+}
+
+.button,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  min-height: 2.75rem;
+  padding: 0 calc(var(--u) * 4);
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button {
+  --fill: var(--yellow);
+  --front: var(--yellow-side);
+  min-height: 3.25rem;
+  padding: 0 calc(var(--u) * 6);
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+.chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* A sign on a post, the way the park labels things. Used for section headings. */
+.sign {
+  --fill: var(--blue);
+  --front: var(--blue-side);
+  --d: calc(var(--u) * 2);
+  display: inline-block;
+  padding: 0.32em 0.6em 0.36em;
+  margin-bottom: calc(var(--u) * 12);
+  color: var(--cream);
+  font-size: clamp(1.5rem, 1.05rem + 2.2vw, 2.75rem);
+}
+.sign::after {
+  content: '';
+  position: absolute;
+  left: 1.4em;
+  top: calc(100% + var(--b) + var(--d));
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 6);
+  background: var(--wood);
+  box-shadow: inset calc(var(--u) * -1) 0 0 var(--wood-side);
+}
+
+/* ---------- Sprites that move ---------- */
+
+/* Two drawings stacked; they take turns. */
+.flip {
+  position: relative;
+  display: block;
+}
+.flip > :last-child {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.flip > * {
+  animation: frame-a var(--beat, 0.5s) step-end var(--delay, 0s) infinite;
+}
+.flip > :last-child {
+  animation-name: frame-b;
+}
+@keyframes frame-a {
+  0% { visibility: visible; }
+  50% { visibility: hidden; }
+}
+@keyframes frame-b {
+  0% { visibility: hidden; }
+  50% { visibility: visible; }
+}
+
+@keyframes bob {
+  0% { translate: 0 0; }
+  50% { translate: 0 calc(var(--u) * -1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  *,
+  *::before,
+  *::after {
+    /* Not `none`: the park clears its speech bubbles when their animation ends. */
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

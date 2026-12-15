@@ -1,7 +1,7 @@
 import { DOG_BY_ID, type DogId } from '../data/dogs';
 import portraits from '../data/portraits.json';
 
-/** `pack` is the picture in "Meet the pack"; `page` is the one at the top of the dog's own page. */
+/** `pack` is the picture on the home page; `page` is the one at the top of the dog's own page. */
 export type PortraitKind = 'pack' | 'page';
 
 const FILES = portraits as Record<string, { src: string; w: number; h: number }>;
