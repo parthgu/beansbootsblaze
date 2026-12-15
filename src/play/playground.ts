@@ -66,8 +66,8 @@ export class Playground {
   private running = false;
   private visible = true;
   private bellPulse = 0;
-  private width = 1;
-  private height = 1;
+  private width = 0;
+  private height = 0;
   private played = false;
   private observers: (() => void)[] = [];
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -224,9 +224,10 @@ export class Playground {
   private resize() {
     const w = this.host.clientWidth || 1;
     const h = this.host.clientHeight || 1;
+    // Sizing a canvas empties it, even to the size it already is, so only when it has changed.
+    if (w !== this.width || h !== this.height) this.renderer.setSize(w, h, false);
     this.width = w;
     this.height = h;
-    this.renderer.setSize(w, h, false);
     const cam = this.camera;
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
@@ -325,6 +326,11 @@ export class Playground {
     YARD.maxX = halfWidth;
     YARD.maxZ = Math.max(YARD.minZ + 26, groundAt(0, FRONT).z - 3);
     this.yard.arrange(halfWidth, YARD.maxZ);
+
+    // The browser reports a new size after this frame's drawing is done and just before it
+    // shows the page. Waiting for the next frame would show the emptied canvas for one, which
+    // is a flicker; several in a row (a window being dragged) is the park blinking on and off.
+    if (this.world) this.draw();
   }
 
   // ---- Input ---------------------------------------------------------------
@@ -596,9 +602,6 @@ export class Playground {
 
     // Lean the camera a touch toward the mouse, so the meadow has some depth to it.
     this.sway.lerp(this.swayGoal, 1 - Math.exp(-2.5 * dt));
-    this.camera.position.set(this.camHome.x + this.sway.x * 5, this.camHome.y + this.sway.y * 2, this.camHome.z);
-    this.camera.lookAt(this.camTarget);
-    this.camera.updateMatrixWorld();
 
     this.particles.update(dt);
     const time = this.world.time;
@@ -618,6 +621,14 @@ export class Playground {
     const glow = 1 + this.bellPulse * 0.9 + (this.world.commotion > 0 ? 0 : 0.12 * Math.sin(this.world.time * 3));
     this.yard.bell.scale.setScalar(glow);
 
+    this.draw();
+  }
+
+  /** Put the picture on the screen as things stand, without moving anything on. */
+  private draw() {
+    this.camera.position.set(this.camHome.x + this.sway.x * 5, this.camHome.y + this.sway.y * 2, this.camHome.z);
+    this.camera.lookAt(this.camTarget);
+    this.camera.updateMatrixWorld();
     this.renderer.render(this.scene, this.camera);
 
     const s = { x: 0, y: 0 };
