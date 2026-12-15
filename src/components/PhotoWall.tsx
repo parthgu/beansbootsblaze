@@ -1,8 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DOG_BY_ID } from '../data/dogs';
+import type { DogId } from '../data/dogs';
 import { alt, names, niceDate, src, srcSet, type Photo } from '../data/photos';
+import { Glyph } from './Glyph';
+
+/** Who is in a photo, as their marks: a bean, a boot, a blaze. */
+export function Who({ dogs }: { dogs: DogId[] }) {
+  return (
+    <span className="who" aria-hidden="true">
+      {dogs.map((d) => (
+        <i key={d}>
+          <Glyph id={d} />
+        </i>
+      ))}
+    </span>
+  );
+}
 
 interface WallProps {
   photos: Photo[];
@@ -41,11 +55,7 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
                 decoding="async"
                 style={{ backgroundColor: photo.color }}
               />
-              <span className="wall-dots" aria-hidden="true">
-                {photo.dogs.map((d) => (
-                  <i key={d} style={{ background: DOG_BY_ID[d].accent }} />
-                ))}
-              </span>
+              <Who dogs={photo.dogs} />
             </button>
           </li>
         ))}
@@ -54,7 +64,6 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
         <Viewer
           photo={photos[index]}
           count={photos.length}
-          index={index}
           onClose={() => setCurrent(null)}
           onStep={(by) => setCurrent(photos[(index + by + photos.length) % photos.length].id)}
         />
@@ -65,29 +74,43 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
 
 interface ViewerProps {
   photo: Photo;
-  index: number;
   count: number;
   onClose: () => void;
   onStep: (by: number) => void;
 }
 
-/** One photo, large, over the page. Arrow keys and the buttons step to its neighbours. */
-export function Viewer({ photo, index, count, onClose, onStep }: ViewerProps) {
+/**
+ * One photo, large, over the page, as a print with its details written underneath.
+ * The arrow keys, the buttons and a sideways swipe all step to its neighbours.
+ */
+export function Viewer({ photo, count, onClose, onStep }: ViewerProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  // Which way the last step went, so the next print can come in from that side.
+  const [from, setFrom] = useState(0);
 
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
+  const step = useCallback(
+    (by: number) => {
+      if (count < 2) return;
+      setFrom(by);
+      onStep(by);
+    },
+    [count, onStep],
+  );
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') onStep(1);
-      if (e.key === 'ArrowLeft') onStep(-1);
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [onStep]);
+  }, [step]);
 
   const details = [niceDate(photo), photo.place].filter(Boolean).join(' · ');
 
@@ -100,37 +123,57 @@ export function Viewer({ photo, index, count, onClose, onStep }: ViewerProps) {
         if (e.target === ref.current) ref.current?.close();
       }}
     >
-      <figure>
+      <figure
+        key={photo.id}
+        data-from={from}
+        onPointerDown={(e) => {
+          if (e.pointerType !== 'mouse') swipe.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const began = swipe.current;
+          swipe.current = null;
+          if (!began) return;
+          const dx = e.clientX - began.x;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(e.clientY - began.y) * 1.4) step(dx < 0 ? 1 : -1);
+        }}
+        onPointerCancel={() => (swipe.current = null)}
+      >
         <img
-          key={photo.id}
           src={src(photo, 1600)}
           alt={alt(photo)}
           width={photo.w}
           height={photo.h}
+          draggable={false}
           style={{ backgroundColor: photo.color, aspectRatio: `${photo.w} / ${photo.h}` }}
         />
         <figcaption>
-          <strong>{names(photo) || 'The dogs'}</strong>
+          <strong>
+            <Who dogs={photo.dogs} />
+            {names(photo) || 'The dogs'}
+          </strong>
           {photo.caption && <span>{photo.caption}</span>}
-          {details && <small>{details}</small>}
+          {details && <span>{details}</span>}
         </figcaption>
       </figure>
       {count > 1 && (
         <>
-          <button type="button" className="viewer-step is-prev" onClick={() => onStep(-1)} aria-label="Previous photo">
-            ←
+          <button type="button" className="viewer-step is-prev" onClick={() => step(-1)} aria-label="Previous photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.5 5.5 8 12l6.5 6.5" />
+            </svg>
           </button>
-          <button type="button" className="viewer-step is-next" onClick={() => onStep(1)} aria-label="Next photo">
-            →
+          <button type="button" className="viewer-step is-next" onClick={() => step(1)} aria-label="Next photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.5 5.5 16 12l-6.5 6.5" />
+            </svg>
           </button>
         </>
       )}
       <button type="button" className="viewer-close" onClick={() => ref.current?.close()} aria-label="Close">
-        ×
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+        </svg>
       </button>
-      <span className="viewer-count" aria-hidden="true">
-        {index + 1} / {count}
-      </span>
     </dialog>
   );
 }

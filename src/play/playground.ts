@@ -22,7 +22,14 @@ const SAND = [0xf4dfa8, 0xead28f, 0xd9a066];
 export interface PlaygroundOptions {
   /** Leave room at the top of the canvas (0..1 of its height) for a heading. */
   headroom?: number;
+  /** And at the bottom, for buttons laid over the lawn. The dogs keep to the grass above it. */
+  footroom?: number;
   onFirstPlay?: () => void;
+  /**
+   * The pointer is over nothing in the park: open sky or plain grass. The heading sits
+   * behind the canvas, so this is how it finds out it is being touched.
+   */
+  onElsewhere?: (x: number, y: number, pressed: boolean) => void;
 }
 
 /**
@@ -158,7 +165,6 @@ export class Playground {
     this.stop();
     window.clearTimeout(this.liftTimer);
     for (const off of this.observers) off();
-    this.sounds.dispose();
     this.renderer.dispose();
     this.scene.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
@@ -172,6 +178,35 @@ export class Playground {
     if (Math.abs((this.opts.headroom ?? 0) - value) < 0.005) return;
     this.opts.headroom = value;
     this.resize();
+  }
+
+  // ---- The buttons under the park ---------------------------------------------
+
+  /** True while the dogs are too busy with one commotion to notice another. */
+  get busy() {
+    return this.world.commotion > 0 || !!this.world.rally;
+  }
+
+  ringBell() {
+    this.sounds.unlock();
+    this.world.ringBell();
+    this.bellPulse = 1;
+    this.clearHints('bell');
+    this.firstPlay();
+  }
+
+  spotSquirrel() {
+    this.sounds.unlock();
+    this.world.spotSquirrel();
+    this.clearHints('tree');
+    this.firstPlay();
+  }
+
+  spray() {
+    this.sounds.unlock();
+    this.world.spray();
+    this.clearHints('hydrant');
+    this.firstPlay();
   }
 
   /** Run the simulation ahead without drawing. Handy for tests. */
@@ -215,7 +250,7 @@ export class Playground {
       return this.raycaster.ray.intersectPlane(ground, hit) ? hit : hit.set(0, 0, 0);
     };
 
-    const FRONT = -0.8; // how far down the screen the play area reaches
+    const FRONT = -(1 - 2 * (this.opts.footroom ?? 0.1)); // how far down the screen the play area reaches
     const top = 0.9 - (this.opts.headroom ?? 0) * 2;
     /** Frame a stretch of park `view` wide (half-width), and say how far forward the grass then runs. */
     const frame = (view: number) => {
@@ -325,6 +360,8 @@ export class Playground {
         const dog = hit.dog;
         window.clearTimeout(this.liftTimer);
         this.liftTimer = window.setTimeout(() => this.liftPressed(dog), 260);
+      } else if (!hit) {
+        this.opts.onElsewhere?.(e.clientX, e.clientY, true);
       }
     });
 
@@ -342,6 +379,7 @@ export class Playground {
       const hit = this.pick(e);
       this.hovered = hit?.kind === 'dog' ? hit.dog : null;
       c.style.cursor = hit ? (hit.kind === 'toy' || hit.kind === 'dog' ? 'grab' : 'pointer') : '';
+      if (!hit && e.pointerType === 'mouse') this.opts.onElsewhere?.(e.clientX, e.clientY, false);
     });
 
     const up = (e: PointerEvent) => {
@@ -362,20 +400,10 @@ export class Playground {
         return;
       }
       if (!pressed || moved > 12) return;
-      if (pressed.kind === 'bell') {
-        this.world.ringBell();
-        this.bellPulse = 1;
-        this.clearHints('bell');
-        this.firstPlay();
-      } else if (pressed.kind === 'tree') {
-        this.world.spotSquirrel();
-        this.clearHints('tree');
-        this.firstPlay();
-      } else if (pressed.kind === 'hydrant') {
-        this.world.spray();
-        this.clearHints('hydrant');
-        this.firstPlay();
-      } else if (pressed.kind === 'dog') {
+      if (pressed.kind === 'bell') this.ringBell();
+      else if (pressed.kind === 'tree') this.spotSquirrel();
+      else if (pressed.kind === 'hydrant') this.spray();
+      else if (pressed.kind === 'dog') {
         this.world.pet(pressed.dog);
         this.firstPlay();
       }
@@ -564,6 +592,7 @@ export class Playground {
 
   private frame(dt: number) {
     this.world.update(dt);
+    this.sounds.ambience(dt, this.busy);
 
     // Lean the camera a touch toward the mouse, so the meadow has some depth to it.
     this.sway.lerp(this.swayGoal, 1 - Math.exp(-2.5 * dt));

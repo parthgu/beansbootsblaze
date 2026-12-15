@@ -9,14 +9,19 @@ export default function HomePage() {
     <>
       <Hero />
 
-      <section className="meet">
+      <section className="pack scallop">
         <h2>Meet the pack.</h2>
-        <p className="lede">Same house, three very different ways of running it.</p>
-        <ul className="meet-list">
+        <ul className="pack-list">
           {DOGS.map((dog) => (
             <li key={dog.id}>
-              <Link href={`/${dog.id}`} className="meet-dog" style={{ '--accent': dog.accent } as React.CSSProperties}>
-                <DogPortrait id={dog.id} kind="pack" />
+              {/* Each dog in its own doorway. */}
+              <Link href={`/${dog.id}`} className={`kennel is-${dog.id}`}>
+                <span className="kennel-door">
+                  <DogPortrait id={dog.id} kind="pack" />
+                </span>
+                <span className="kennel-says" aria-hidden="true">
+                  {dog.says}
+                </span>
                 <h3>{dog.name}</h3>
                 <p>{dog.tagline}</p>
               </Link>
