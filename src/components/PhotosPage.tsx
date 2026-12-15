@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Glyph } from './Glyph';
 import { Viewer, Who } from './PhotoWall';
 import { DOGS, type DogId } from '../data/dogs';
-import { PHOTOS, alt, season, src, srcSet, year, type Photo } from '../data/photos';
+import { alt, season, src, srcSet, year, type Photo } from '../data/photos';
 import { inOrder, layout, shuffled, type Block, type Tile } from '../lib/bento';
 
 // ---------- The finer filters, read off the date each photo was taken ----------
@@ -23,15 +23,13 @@ type Picked = Record<FacetKey, string[]>;
 const NOTHING: Picked = { year: [], season: [], place: [] };
 
 /** Only the values some photo actually has. A group with none is left out altogether. */
-const GROUPS = FACETS.map((facet) => {
-  const found = [...new Set(PHOTOS.map((p) => facet.of(p)).filter((v): v is string => !!v))];
-  const order = facet.order as readonly string[] | null;
-  found.sort((a, b) => (order ? order.indexOf(a) - order.indexOf(b) : facet.key === 'year' ? +b - +a : a.localeCompare(b)));
-  return { ...facet, values: found };
-}).filter((group) => group.values.length > 0);
-
-/** The whole collection, shuffled once. Filtering thins this out but never reorders it. */
-const MIXED = shuffled(PHOTOS);
+const groupsOf = (photos: Photo[]) =>
+  FACETS.map((facet) => {
+    const found = [...new Set(photos.map((p) => facet.of(p)).filter((v): v is string => !!v))];
+    const order = facet.order as readonly string[] | null;
+    found.sort((a, b) => (order ? order.indexOf(a) - order.indexOf(b) : facet.key === 'year' ? +b - +a : a.localeCompare(b)));
+    return { ...facet, values: found };
+  }).filter((group) => group.values.length > 0);
 
 // ---------- Phone or not ----------
 
@@ -47,7 +45,10 @@ const useNarrow = () => useSyncExternalStore(watchNarrow, () => window.matchMedi
 
 // ---------- The page ----------
 
-export function Photos() {
+export function Photos({ photos }: { photos: Photo[] }) {
+  const groups = useMemo(() => groupsOf(photos), [photos]);
+  // The whole collection, shuffled once. Filtering thins this out but never reorders it.
+  const mixed = useMemo(() => shuffled(photos), [photos]);
   // Pick one dog to see just them, or two to see them together.
   const [who, setWho] = useState<DogId[]>([]);
   const [picked, setPicked] = useState<Picked>(NOTHING);
@@ -57,14 +58,14 @@ export function Photos() {
   const panelId = useId();
   const filterButton = useRef<HTMLButtonElement>(null);
 
-  const active = GROUPS.reduce((sum, group) => sum + picked[group.key].length, 0);
+  const active = groups.reduce((sum, group) => sum + picked[group.key].length, 0);
 
   // Within a group any choice will do; across groups (and dogs) a photo must match them all.
   const segments = useMemo(() => {
-    const kept = MIXED.filter(
+    const kept = mixed.filter(
       (p) =>
         who.every((dog) => p.dogs.includes(dog)) &&
-        GROUPS.every((group) => {
+        groups.every((group) => {
           const want = picked[group.key];
           if (!want.length) return true;
           const value = group.of(p);
@@ -72,7 +73,7 @@ export function Photos() {
         }),
     );
     return layout(kept, narrow);
-  }, [who, picked, narrow]);
+  }, [mixed, groups, who, picked, narrow]);
 
   // What is showing, in the order it is showing: this is what the viewer steps through.
   const shown = useMemo(() => inOrder(segments), [segments]);
@@ -126,7 +127,7 @@ export function Photos() {
           ))}
         </div>
         {/* When and where: tucked away until asked for. */}
-        {GROUPS.length > 0 && (
+        {groups.length > 0 && (
           <button
             ref={filterButton}
             type="button"
@@ -159,7 +160,7 @@ export function Photos() {
       </div>
 
       <div id={panelId} className="filters" hidden={!filtering}>
-        {GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.key} className="filter-row" role="group" aria-labelledby={`${panelId}-${group.key}`}>
             <h2 id={`${panelId}-${group.key}`}>{group.label}</h2>
             <div className="bar" style={{ '--n': group.values.length } as React.CSSProperties}>

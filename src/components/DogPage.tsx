@@ -5,7 +5,7 @@ import { DogPortrait } from './DogPortrait';
 import { Paw } from './Paw';
 import { PhotoWall } from './PhotoWall';
 import { DOGS, DOG_BY_ID, type DogId } from '../data/dogs';
-import { PHOTOS } from '../data/photos';
+import { getPhotos } from '../lib/photo-store';
 
 /** Each dog's page is dressed as their name: beans, boots, and a blaze. */
 const PHOTOS_TITLE: Record<DogId, string> = {
@@ -108,9 +108,9 @@ function Motif({ id }: { id: DogId }) {
   );
 }
 
-export function DogPage({ id }: { id: DogId }) {
+export async function DogPage({ id }: { id: DogId }) {
   const dog = DOG_BY_ID[id];
-  const photos = PHOTOS.filter((p) => p.dogs.includes(id));
+  const photos = (await getPhotos()).filter((p) => p.dogs.includes(id));
   const next = DOGS[(DOGS.findIndex((d) => d.id === id) + 1) % DOGS.length];
 
   return (

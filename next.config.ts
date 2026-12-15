@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import type { NextConfig } from 'next';
 
-// Photos and portraits are named after their contents, so a file never changes once it
-// has a name. Browsers and the CDN can keep them for a year without ever asking again.
+// Portraits are named after their contents, so a file never changes once it has a name.
+// Browsers and the CDN can keep them for a year without ever asking again. (Photos are
+// kept in a Blob store, which is told the same thing when each one is saved.)
 const FOREVER = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
 
 // Which dogs have a recording of their real bark in public/sounds. Worked out at build
@@ -15,8 +16,6 @@ const config: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
-      // Only the image files. The /photos page itself must stay fresh.
-      { source: '/photos/:file(.+\\.webp)', headers: FOREVER },
       { source: '/portraits/:file(.+\\.webp)', headers: FOREVER },
     ];
   },

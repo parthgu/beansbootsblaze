@@ -1,10 +1,11 @@
-import raw from './photos.json';
 import { DOG_BY_ID, type DogId } from './dogs';
 
 export interface Photo {
   id: string;
   /** Changes whenever the picture itself does; part of the file name. */
   v: string;
+  /** Where its files are kept, up to the size: add "-800.webp". Worked out when the list is read, never stored. */
+  url: string;
   w: number;
   h: number;
   /** Dominant colour, shown while the image loads. */
@@ -18,15 +19,17 @@ export interface Photo {
   caption: string | null;
 }
 
-export const PHOTOS = raw as Photo[];
+/** What is written down for each photo: everything but where its files are. */
+export type PhotoRecord = Omit<Photo, 'url'>;
 
-export type PhotoSize = 400 | 800 | 1600;
-export const src = (photo: Photo, size: PhotoSize) => `/photos/${photo.id}.${photo.v}-${size}.webp`;
+/** 400 for small tiles and phones, 800 for most things, 1600 for the full-screen viewer. */
+export const SIZES = [400, 800, 1600] as const;
+export type PhotoSize = (typeof SIZES)[number];
+export const src = (photo: Photo, size: PhotoSize) => `${photo.url}-${size}.webp`;
 
 /** Every size up to `max`, for the browser to choose from. */
 export const srcSet = (photo: Photo, max: PhotoSize = 1600) =>
-  ([400, 800, 1600] as const)
-    .filter((size) => size <= max)
+  SIZES.filter((size) => size <= max)
     .map((size) => `${src(photo, size)} ${size}w`)
     .join(', ');
 
@@ -62,8 +65,8 @@ export function alt(p: Photo): string {
 }
 
 /** Photos taken on today's month and day in an earlier year. */
-export function onThisDay(now = new Date()): Photo[] {
+export function onThisDay(photos: Photo[], now = new Date()): Photo[] {
   const key = `-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}T`;
   const thisYear = String(now.getFullYear());
-  return PHOTOS.filter((p) => p.date?.includes(key) && !p.date.startsWith(thisYear));
+  return photos.filter((p) => p.date?.includes(key) && !p.date.startsWith(thisYear));
 }
