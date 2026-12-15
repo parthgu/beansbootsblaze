@@ -24,7 +24,7 @@ export function Latest() {
     <section className="latest scallop">
       <h2>{memories.length ? 'On this day.' : 'Fresh off the camera roll.'}</h2>
       <Clothesline photos={strip} onOpen={setOpen} />
-      <Link href="/photos" className="button" data-sfx="pop">
+      <Link href="/photos" className="button">
         See all {PHOTOS.length} photos
       </Link>
       {index >= 0 && (
@@ -138,7 +138,6 @@ function Clothesline({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string)
             <button
               type="button"
               className="print"
-              data-sfx="peg"
               onClick={() => {
                 // Letting go of a drag is not a click on whatever was under the pointer.
                 if (dragged.current) {

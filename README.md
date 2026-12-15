@@ -12,12 +12,9 @@ doorbell to ruin everything. The three buttons on the lawn do the last three
 for you. The rest of the site is their photos, sortable by who is in them and
 when they were taken, plus a page for each dog dressed up as its name.
 
-The whole site is a toy, not just the park. The title is a xylophone: run the
-pointer along it and each letter hops and plays its note. The newest photos
-hang on a washing line that swings when you pull it along, with a peg in the
-colour of each dog in the picture. Every dog barks in its own voice when you
-press it, wherever it appears. The speaker button in the navigation turns all
-of it off.
+The newest photos hang on a washing line that swings when you pull it along,
+with a peg in the colour of each dog in the picture. Only the park makes any
+noise; the speaker button on its lawn turns that off.
 
 ## Running it
 
@@ -57,7 +54,7 @@ iPhone `.heic` files work on a Mac (the script converts them with `sips`).
 | `src/play/dogRig.ts` | Builds a dog out of voxels and animates it. |
 | `src/play/yard.ts` | The scenery. |
 | `src/play/playground.ts` | Camera, dragging and throwing, speech bubbles. |
-| `src/lib/sfx.ts` | Every sound the pages make, and the mute switch. The park's own are in `src/play/audio.ts`. |
+| `src/play/audio.ts` | The park's sounds. The sound switch and the synthesiser they are built from are in `src/lib/sfx.ts`. |
 | `src/styles/base.css` | The colours and the two fonts. Each dog has one colour and one mark (a bean, a boot, a flame), used everywhere. |
 | `src/app/` | The routes: home, `/photos`, one page per dog. |
 | `src/components/` | What those pages are made of. |
@@ -72,12 +69,15 @@ models as the park, drawn once and saved as images. After changing how a dog
 looks, run `npm run portraits` to redraw them (it uses your installed Chrome)
 and commit the result.
 
-To give a dog its real bark in the park, put a recording at
-`public/sounds/beans.mp3` (or `boots`, `blaze`). Dogs without one use the
-built-in bark.
+The barks are recordings of real dogs, one file per dog in `public/sounds/`
+(`beans.mp3`, `boots.mp3`, `blaze.mp3`). They are stand-ins: to give a dog its
+own voice, replace its file with a short recording of it (one bark, under a
+second). A dog with no file gets a synthesised bark instead.
 
-To make something on a page make a noise when pressed, give it a `data-sfx`:
-`pop`, `unpop`, `tick`, `flip`, `peg`, `ta`, or `bark:boots` for a dog.
+The stand-ins are public-domain (CC0) recordings from Freesound, trimmed:
+Beans is ["WoofBig2" by Wdomino](https://freesound.org/s/517132/), Boots is
+["single bark - small to medium dog" by haulaway](https://freesound.org/s/630648/)
+and Blaze is ["Tiny Dog Bark" by qubodup](https://freesound.org/s/813120/).
 
 ### Tuning a dog
 
@@ -105,6 +105,6 @@ and a `mind`:
 
 ## Built with
 
-Next.js, React, TypeScript and three.js, hosted on Vercel. No model files,
-textures or sound files: the dogs, the park, the barks, the birdsong and every
-other noise are all generated in code.
+Next.js, React, TypeScript and three.js, hosted on Vercel. No model files or
+textures: the dogs and the park are generated in code, and so is every sound
+except the barks.

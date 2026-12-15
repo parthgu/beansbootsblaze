@@ -125,7 +125,6 @@ export function Photos() {
             className="chip is-dog"
             aria-pressed={who.includes(dog.id)}
             style={{ '--accent': dog.accent } as React.CSSProperties}
-            data-sfx={who.includes(dog.id) ? 'unpop' : `bark:${dog.id}`}
             onClick={() => toggleDog(dog.id)}
           >
             <Glyph id={dog.id} />
@@ -139,7 +138,6 @@ export function Photos() {
           aria-expanded={filtering}
           aria-controls={panelId}
           data-active={active > 0}
-          data-sfx={filtering ? 'unpop' : 'pop'}
           onClick={() => setFiltering((now) => !now)}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -155,7 +153,7 @@ export function Photos() {
             </span>
           )}
         </button>
-        <button type="button" className="chip is-fetch" data-sfx="ta" onClick={fetchOne} disabled={!shown.length}>
+        <button type="button" className="chip is-fetch" onClick={fetchOne} disabled={!shown.length}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <path d="M4.6 5.6c3.6 2.6 4.6 8.6 1 13.4M19.4 5.6c-3.6 2.6-4.6 8.6-1 13.4" />
@@ -175,7 +173,6 @@ export function Photos() {
                   type="button"
                   className="chip is-small"
                   aria-pressed={picked[group.key].includes(value)}
-                  data-sfx={picked[group.key].includes(value) ? 'unpop' : 'pop:1.25'}
                   onClick={() => toggle(group.key, value)}
                 >
                   {value}
@@ -191,7 +188,6 @@ export function Photos() {
           <button
             type="button"
             className="chip is-done"
-            data-sfx="pop"
             onClick={() => {
               setFiltering(false);
               filterButton.current?.focus();
@@ -217,7 +213,7 @@ export function Photos() {
       {shown.length === 0 ? (
         <div className="empty">
           <p>No photos like that yet. Somebody should take one.</p>
-          <button type="button" className="chip" data-sfx="pop" onClick={showEverything}>
+          <button type="button" className="chip" onClick={showEverything}>
             Show every photo
           </button>
         </div>
@@ -385,7 +381,7 @@ function BentoTile({ tile, order, eager, band, echo, onOpen }: Omit<BlockProps, 
       data-big={tile.w * tile.h >= 9 || undefined}
       style={{ gridColumn: `${tile.col + 1} / span ${tile.w}`, gridRow: `${tile.row + 1} / span ${tile.h}`, '--tilt': `${lean}deg` } as React.CSSProperties}
     >
-      <button type="button" className="wall-photo" data-sfx="flip" tabIndex={echo ? -1 : undefined} onClick={() => onOpen(photo.id)}>
+      <button type="button" className="wall-photo" tabIndex={echo ? -1 : undefined} onClick={() => onOpen(photo.id)}>
         <img
           src={src(photo, 800)}
           // Let the browser pick the smallest file that still looks sharp at this tile's size.

@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../lib/sfx';
 import type { Playground } from '../play/playground';
 import { Glyph } from './Glyph';
@@ -12,9 +12,8 @@ const Yard = dynamic(() => import('./Yard').then((m) => m.Yard), { ssr: false })
 
 /**
  * The title, one piece at a time. `at` is where the middle of each piece falls along the
- * line, from -1 at the left end to 1 at the right: it is what bends the title into an arch
- * (and, played as a xylophone, what makes the middle letters the high notes). The numbers
- * are the letter widths of the display font, measured once.
+ * line, from -1 at the left end to 1 at the right: it is what bends the title into an arch.
+ * The numbers are the letter widths of the display font, measured once.
  */
 type Piece = { ch: string; at: number } | { mark: 'beans' | 'boots' | 'blaze'; ch: string; at: number };
 const LINES: Piece[][] = [
@@ -59,6 +58,7 @@ export function Hero() {
   const last = useRef<Element | null>(null);
   const [headroom, setHeadroom] = useState(0.24);
   const [busy, setBusy] = useState(false);
+  const muted = useSyncExternalStore(sfx.subscribe, () => sfx.muted, () => false);
 
   // Keep the yard clear of the heading, however the heading wraps.
   useEffect(() => {
@@ -82,8 +82,7 @@ export function Hero() {
   }, []);
 
   /**
-   * The title is a toy too: run the pointer along it and each letter hops and plays its
-   * note. It sits behind the park's canvas so the trees can slide over it, which means it
+   * The title is a toy too: run the pointer along it and each letter hops. It sits behind the park's canvas so the trees can slide over it, which means it
    * never sees the pointer itself; the park passes on whatever lands on open sky.
    */
   const touchSky = useCallback((x: number, y: number, pressed: boolean) => {
@@ -101,7 +100,6 @@ export function Hero() {
     }
     if (hit === last.current && !pressed) return;
     last.current = hit;
-    sfx.note((+(hit.dataset.at ?? 0) + 1) / 2);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     hit.firstElementChild?.animate(HOP, { duration: pressed ? 620 : 480, easing: 'ease-out' });
   }, []);
@@ -125,7 +123,6 @@ export function Hero() {
                   <span
                     key={i}
                     className={`wm-piece${mark ? ` is-mark is-${mark}` : ''}`}
-                    data-at={piece.at}
                     style={{ '--at': piece.at, '--i': i } as React.CSSProperties}
                   >
                     <span>{mark === 'beans' ? <Glyph id="beans" /> : mark === 'blaze' ? <Glyph id="blaze" /> : piece.ch}</span>
@@ -159,6 +156,22 @@ export function Hero() {
             <path className="shine" d="M12.4 18.6c0 2.2 1.3 3.9 3.2 4.5" fill="none" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
           <span>Hydrant</span>
+        </button>
+        {/* The park is the only thing on the site that makes a noise, so the switch lives here. */}
+        <button
+          type="button"
+          className="remote-sound"
+          aria-pressed={!muted}
+          onClick={() => {
+            sfx.unlock();
+            sfx.muted = !muted;
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" />
+            {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" />}
+          </svg>
+          <span className="sr-only">{muted ? 'Turn sound on' : 'Turn sound off'}</span>
         </button>
       </div>
     </section>

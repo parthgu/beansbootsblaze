@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DogId } from '../data/dogs';
 import { alt, names, niceDate, src, srcSet, type Photo } from '../data/photos';
-import { sfx } from '../lib/sfx';
 import { Glyph } from './Glyph';
 
 /** Who is in a photo, as their marks: a bean, a boot, a blaze. */
@@ -44,7 +43,7 @@ export function PhotoWall({ photos, open, onOpenChange }: WallProps) {
       <ul className="wall">
         {photos.map((photo, i) => (
           <li key={photo.id} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` } as React.CSSProperties}>
-            <button type="button" className="wall-photo" data-sfx="flip" onClick={() => setCurrent(photo.id)}>
+            <button type="button" className="wall-photo" onClick={() => setCurrent(photo.id)}>
               <img
                 src={src(photo, 800)}
                 srcSet={srcSet(photo, 800)}
@@ -98,7 +97,6 @@ export function Viewer({ photo, count, onClose, onStep }: ViewerProps) {
   const step = useCallback(
     (by: number) => {
       if (count < 2) return;
-      sfx.tick(by > 0 ? 1.15 : 0.9);
       setFrom(by);
       onStep(by);
     },
@@ -120,10 +118,7 @@ export function Viewer({ photo, count, onClose, onStep }: ViewerProps) {
     <dialog
       ref={ref}
       className="viewer"
-      onClose={() => {
-        sfx.unpop();
-        onClose();
-      }}
+      onClose={onClose}
       onClick={(e) => {
         if (e.target === ref.current) ref.current?.close();
       }}

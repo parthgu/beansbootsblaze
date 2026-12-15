@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import Link from 'next/link';
 import { Bagel_Fat_One, Gabarito } from 'next/font/google';
 import { Glyph } from '../components/Glyph';
 import { Nav } from '../components/Nav';
-import { SoundBoard } from '../components/SoundBoard';
 import { DOGS } from '../data/dogs';
-import { SITE_BLURB, SITE_NAME, SITE_URL } from '../lib/site';
+import { MADE_BY, SITE_BLURB, SITE_NAME, SITE_URL } from '../lib/site';
 import '../styles/base.css';
 import '../styles/site.css';
 import '../styles/dogs.css';
@@ -27,19 +27,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        <SoundBoard />
         <Nav />
         <main>{children}</main>
         <footer className="footer">
           <p>Made for three very good dogs.</p>
-          {/* Each one barks in its own voice. */}
-          <div className="footer-dogs">
+          <nav className="footer-dogs" aria-label="The dogs">
             {DOGS.map((dog) => (
-              <button key={dog.id} type="button" data-sfx={`bark:${dog.id}`} aria-label={`Hear ${dog.name}`}>
+              <Link key={dog.id} href={`/${dog.id}`}>
                 <Glyph id={dog.id} />
-              </button>
+                {dog.name}
+              </Link>
             ))}
-          </div>
+          </nav>
+          <a className="footer-by" href={MADE_BY.url}>
+            Made by {MADE_BY.name}
+          </a>
         </footer>
       </body>
     </html>

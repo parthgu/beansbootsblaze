@@ -6,8 +6,7 @@ import { DogPortrait } from './DogPortrait';
 
 /**
  * The dog at the top of its own page, standing in its doorway. Press it and it says
- * hello: a hop, a speech bubble, and a bark in its own voice (the bark is the SoundBoard's
- * doing, through `data-sfx`).
+ * hello: a hop and a speech bubble.
  */
 export function DogDoor({ id }: { id: DogId }) {
   const dog = DOG_BY_ID[id];
@@ -24,7 +23,7 @@ export function DogDoor({ id }: { id: DogId }) {
 
   return (
     <div ref={door} className="dog-door">
-      <button type="button" data-sfx={`bark:${id}`} onClick={hello} aria-label={`Say hello to ${dog.name}`}>
+      <button type="button" onClick={hello} aria-label={`Say hello to ${dog.name}`}>
         <DogPortrait id={id} kind="page" />
       </button>
       <span className="dog-says" aria-hidden="true">

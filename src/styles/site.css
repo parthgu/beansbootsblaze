@@ -85,23 +85,18 @@ main {
   color: var(--cream);
 }
 
-.nav-home,
-.nav-sound {
+.nav-home {
   flex: none;
   width: 2.75rem;
   height: 2.75rem;
   display: grid;
   place-items: center;
-  border: 0;
   border-radius: 50%;
-  transition: scale 0.25s var(--spring), background-color 0.2s;
-}
-.nav-home:active,
-.nav-sound:active {
-  scale: 0.88;
-}
-.nav-home {
   background: var(--blue);
+  transition: scale 0.25s var(--spring);
+}
+.nav-home:active {
+  scale: 0.88;
 }
 .nav-home svg {
   width: 1.4rem;
@@ -110,24 +105,6 @@ main {
 }
 .nav-home:hover svg {
   rotate: -18deg;
-}
-.nav-sound {
-  background: var(--butter);
-  color: var(--ink);
-}
-.nav-sound:hover {
-  background: var(--butter-deep);
-}
-.nav-sound svg {
-  width: 1.4rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-}
-.nav-sound[aria-pressed='false'] {
-  background: rgb(37 46 122 / 0.1);
-  color: var(--ink-soft);
 }
 
 /* On a phone the three dogs go by their marks alone: a bean, a boot, a blaze. */
@@ -421,10 +398,49 @@ main {
   80% { rotate: 8deg; }
 }
 
+/* The sound switch, on the end of the row. */
+.remote-sound {
+  flex: none;
+  align-self: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--butter);
+  color: var(--ink);
+  box-shadow: 0 6px 0 var(--butter-deep), 0 16px 22px -12px rgb(37 46 122 / 0.55);
+  transition: translate 0.12s, box-shadow 0.12s, scale 0.3s var(--spring), background-color 0.2s;
+}
+.remote-sound svg {
+  width: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+.remote-sound:hover {
+  scale: 1.08;
+}
+.remote-sound:active {
+  translate: 0 6px;
+  box-shadow: 0 0 0 var(--butter-deep), 0 6px 10px -8px rgb(37 46 122 / 0.55);
+}
+.remote-sound[aria-pressed='false'] {
+  background: var(--cream);
+  color: var(--ink-soft);
+  box-shadow: 0 6px 0 #e9d9b1, 0 16px 22px -12px rgb(37 46 122 / 0.55);
+}
+
 /* On a phone the lawn is too small to give up, so the buttons shrink to their pictures. */
 @media (max-width: 560px) {
   .remote {
-    gap: 0.7rem;
+    gap: 0.6rem;
+  }
+  .remote-sound {
+    width: 3.1rem;
+    height: 3.1rem;
   }
   .remote-button {
     min-height: 0;
@@ -1331,35 +1347,55 @@ body:has(.photos-page) main {
 }
 .footer-dogs {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
 }
-.footer-dogs button {
-  display: grid;
-  place-items: center;
-  width: 3.75rem;
-  height: 3.75rem;
-  border: 0;
-  border-radius: 50%;
+.footer-dogs a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.1rem;
+  padding: 0 1.3rem 0 1.05rem;
+  border-radius: 999px;
   background: var(--cream);
-  box-shadow: 0 0.4rem 0 var(--blue-deep);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.1rem;
+  text-decoration: none;
+  box-shadow: 0 0.35rem 0 var(--blue-deep);
   transition: translate 0.12s, box-shadow 0.12s, scale 0.3s var(--spring);
 }
 .footer-dogs .glyph {
-  font-size: 1.9rem;
+  font-size: 1.35rem;
   transition: rotate 0.35s var(--spring), scale 0.35s var(--spring);
 }
-.footer-dogs button:hover {
-  scale: 1.1;
+.footer-dogs a:hover {
+  scale: 1.06;
 }
-.footer-dogs button:hover .glyph {
+.footer-dogs a:hover .glyph {
   rotate: -16deg;
   scale: 1.15;
 }
-.footer-dogs button:active {
-  translate: 0 0.4rem;
+.footer-dogs a:active {
+  translate: 0 0.35rem;
   box-shadow: 0 0 0 var(--blue-deep);
 }
-.footer-dogs button:focus-visible {
+.footer-by {
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  color: var(--cream);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.25em;
+  transition: color 0.2s;
+}
+.footer-by:hover {
+  color: var(--butter);
+}
+.footer a:focus-visible {
   outline-color: var(--butter);
 }
 

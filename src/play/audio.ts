@@ -5,36 +5,42 @@ import type { SoundName } from './sim';
  * The park's own noises. They are synthesised through the site's one audio context
  * (lib/sfx.ts), so the sound switch in the navigation silences the park too.
  */
+/** The dogs with a recording of a real bark in public/sounds. Worked out at build time. */
+const RECORDED = (process.env.NEXT_PUBLIC_BARKS ?? '').split(',').filter(Boolean);
+
 export class Sounds {
-  /** Real recordings, by dog id, if any were found in public/sounds/. */
-  private recorded = new Map<string, AudioBuffer>();
-  private asked = false;
+  /** The bark files as downloaded, and then as decoded once sound is allowed. */
+  private files = new Map<string, Promise<ArrayBuffer | null>>();
+  private barks = new Map<string, AudioBuffer>();
+  private decoding = false;
   /** Seconds until the next bird has something to say. */
   private nextBird = 2.5;
+
+  constructor() {
+    // Fetch the barks straight away (they are a few kilobytes each), so they are ready
+    // to decode the moment the first press allows sound.
+    for (const id of RECORDED) {
+      this.files.set(
+        id,
+        fetch(`/sounds/${id}.mp3`)
+          .then((res) => (res.ok ? res.arrayBuffer() : null))
+          .catch(() => null),
+      );
+    }
+  }
 
   /** Browsers only allow sound after a click or tap; call this from one. */
   unlock() {
     sfx.unlock();
-    if (!this.asked && sfx.ctx) {
-      this.asked = true;
-      void this.loadRecordings();
-    }
-  }
-
-  /**
-   * If public/sounds/beans.mp3 (or boots, blaze) exists, that dog barks with its own voice.
-   * Anything missing falls back to the synthesised bark.
-   */
-  private async loadRecordings() {
-    for (const id of (process.env.NEXT_PUBLIC_BARKS ?? '').split(',').filter(Boolean)) {
-      try {
-        const res = await fetch(`/sounds/${id}.mp3`);
-        if (!res.ok) continue;
-        const buffer = await sfx.ctx!.decodeAudioData(await res.arrayBuffer());
-        this.recorded.set(id, buffer);
-      } catch {
-        /* fall back to the synthesised bark */
-      }
+    if (this.decoding || !sfx.ctx) return;
+    this.decoding = true;
+    for (const [id, file] of this.files) {
+      void file
+        .then((data) => (data ? sfx.ctx!.decodeAudioData(data) : null))
+        .then((buffer) => buffer && this.barks.set(id, buffer))
+        .catch(() => {
+          /* that dog stays quiet */
+        });
     }
   }
 
@@ -44,17 +50,20 @@ export class Sounds {
     const ctx = sfx.ctx!;
     switch (name) {
       case 'bark': {
-        const recording = who ? this.recorded.get(who) : undefined;
+        const recording = who ? this.barks.get(who) : undefined;
         if (recording) {
+          // A real bark, never quite the same twice.
           const src = ctx.createBufferSource();
           src.buffer = recording;
-          src.playbackRate.value = 0.95 + Math.random() * 0.1;
+          src.playbackRate.value = 0.94 + Math.random() * 0.12;
           const amp = ctx.createGain();
-          amp.gain.value = volume;
+          amp.gain.value = Math.min(1.3, volume * 1.15);
           src.connect(amp);
           amp.connect(sfx.master!);
           src.start(t);
-        } else {
+        } else if (!who || !RECORDED.includes(who)) {
+          // Only a dog with no recording at all gets the synthesised stand-in. One whose
+          // recording is still on its way says nothing rather than something fake.
           sfx.bark(pitch, volume, t);
         }
         break;

@@ -1,16 +1,13 @@
 /**
- * Every sound on the site, made on the spot: there are no audio files to download.
+ * The sound engine for the park, which is the only part of the site that makes any noise.
  *
- * This is the small shared half. It owns the one AudioContext, the mute switch and the
- * handful of noises the pages themselves make (a press, a photo opening, a letter of the
- * title being played like a xylophone, a bark). The park adds its own on top, in
- * play/audio.ts, through the same context and the same switch.
+ * This is the small half that the page itself needs: the one AudioContext, the sound
+ * switch (the button on the lawn reads and sets it), and the building blocks the park's
+ * sounds are synthesised from. The sounds themselves are in play/audio.ts, which only
+ * loads along with the park.
  */
 
 const MUTE_KEY = 'bbb:muted';
-
-/** The title is a toy xylophone: one bar per letter, low at the ends and high in the middle. */
-const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
 class Sfx {
   ctx: AudioContext | null = null;
@@ -80,70 +77,10 @@ class Sfx {
     return this.ctx.currentTime;
   }
 
-  // ---- What the pages play ---------------------------------------------------
-
-  /** A soft bubble pop, for buttons. Higher `pitch` for smaller things. */
-  pop(pitch = 1, volume = 1) {
-    const t = this.now();
-    if (t === null) return;
-    this.tone('sine', [[0, 360 * pitch], [0.07, 720 * pitch]], 0.09, 0.16 * volume, t);
-  }
-
-  /** The same pop backwards, for switching something off or closing it. */
-  unpop(pitch = 1) {
-    const t = this.now();
-    if (t === null) return;
-    this.tone('sine', [[0, 640 * pitch], [0.08, 300 * pitch]], 0.1, 0.14, t);
-  }
-
-  /** A tiny wooden tick: stepping to the next photo. */
-  tick(pitch = 1) {
-    const t = this.now();
-    if (t === null) return;
-    this.tone('triangle', [[0, 1500 * pitch], [0.02, 900 * pitch]], 0.045, 0.1, t);
-  }
-
-  /** A photo coming off the line: a quick flutter of paper, then it lands. */
-  flip() {
-    const t = this.now();
-    if (t === null) return;
-    this.hiss(0.09, 0.1, t, 3800);
-    this.tone('sine', [[0, 300], [0.09, 520]], 0.12, 0.14, t + 0.05);
-  }
-
-  /** A clothes peg letting go and snapping back. */
-  peg() {
-    const t = this.now();
-    if (t === null) return;
-    this.tone('square', [[0, 1900], [0.012, 1200]], 0.03, 0.035, t, 4200);
-    this.tone('triangle', [[0, 620], [0.03, 480]], 0.07, 0.09, t + 0.012);
-  }
-
-  /** One bar of the xylophone. `at` runs 0..1 along the title. */
-  note(at: number) {
-    const t = this.now();
-    if (t === null) return;
-    // Up to the middle of the arch and back down again, like the letters themselves.
-    const climb = 1 - Math.abs(at * 2 - 1);
-    const step = SCALE[Math.round(climb * (SCALE.length - 1))];
-    const f = 392 * 2 ** (step / 12);
-    this.tone('sine', [[0, f]], 0.5, 0.22, t);
-    this.tone('sine', [[0, f * 4]], 0.14, 0.05, t);
-    this.tone('triangle', [[0, f * 2]], 0.2, 0.03, t);
-  }
-
-  /** A little rising run, for good news: a photo fetched, a page arrived at. */
-  ta(da = 3) {
-    const t = this.now();
-    if (t === null) return;
-    for (let i = 0; i < da; i++) {
-      const f = 523 * 2 ** ([0, 4, 7, 12][i] / 12);
-      this.tone('sine', [[0, f]], 0.3, 0.14, t + i * 0.07);
-      this.tone('sine', [[0, f * 3]], 0.1, 0.025, t + i * 0.07);
-    }
-  }
+  // ---- Building blocks for the park's sounds -------------------------------
 
   /**
+   * The stand-in bark, for a dog with no recording in public/sounds.
    * A bark is a rough, buzzy voice pushed through a mouth that snaps open and shut:
    * the pitch jumps up and falls away, and the mouth's resonances sweep down as it closes.
    * `f0` is the voice: about 200 Hz for a big dog, 600 Hz for a small one.
@@ -218,16 +155,6 @@ class Sfx {
     air.stop(t + dur + 0.02);
   }
 
-  /** Two barks, the way a dog says hello. */
-  woof(f0: number, volume = 0.7) {
-    const t = this.now();
-    if (t === null) return;
-    this.bark(f0, volume, t);
-    this.bark(f0 * 1.04, volume * 0.85, t + 0.19 + (680 - f0) / 4600);
-  }
-
-  // ---- Building blocks, shared with the park ---------------------------------
-
   tone(type: OscillatorType, freq: [number, number][], dur: number, gain: number, t: number, lowpass?: number, pan = 0) {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
@@ -277,5 +204,5 @@ class Sfx {
   }
 }
 
-/** One for the whole site. Safe to import anywhere: nothing happens until `unlock()`. */
+/** The one engine. Safe to import anywhere: nothing happens until `unlock()`. */
 export const sfx = new Sfx();

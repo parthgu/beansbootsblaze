@@ -14,8 +14,8 @@ export default function HomePage() {
         <ul className="pack-list">
           {DOGS.map((dog) => (
             <li key={dog.id}>
-              {/* Each dog in its own doorway. Pressing one is answered with a bark. */}
-              <Link href={`/${dog.id}`} className={`kennel is-${dog.id}`} data-sfx={`bark:${dog.id}`}>
+              {/* Each dog in its own doorway. */}
+              <Link href={`/${dog.id}`} className={`kennel is-${dog.id}`}>
                 <span className="kennel-door">
                   <DogPortrait id={dog.id} kind="pack" />
                 </span>

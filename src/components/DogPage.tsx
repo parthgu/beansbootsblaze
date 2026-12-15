@@ -139,7 +139,7 @@ export function DogPage({ id }: { id: DogId }) {
         {photos.length ? <PhotoWall photos={photos} /> : <p className="empty">No photos of {dog.name} yet.</p>}
       </section>
 
-      <Link href={`/${next.id}`} className={`dog-next is-${next.id}`} data-sfx={`bark:${next.id}`}>
+      <Link href={`/${next.id}`} className={`dog-next is-${next.id}`}>
         <span>
           Now meet <strong>{next.name}</strong>
         </span>
