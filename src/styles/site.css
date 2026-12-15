@@ -1785,7 +1785,7 @@ html:has(.full[open]) {
   display: grid;
   justify-items: center;
   gap: 1.75rem;
-  padding: clamp(3.5rem, 8vw, 6rem) 1.25rem calc(clamp(3rem, 7vw, 5rem) + env(safe-area-inset-bottom));
+  padding: clamp(3.5rem, 8vw, 6rem) 1.25rem calc(0.9rem + env(safe-area-inset-bottom));
   background: var(--bg);
   text-align: center;
 }
@@ -1841,16 +1841,22 @@ html:has(.full[open]) {
   translate: 0 0.35rem;
   box-shadow: 0 0 0 var(--blue-deep);
 }
+/* The small print, one piece in each bottom corner: who made it on the left, the way in for
+   family on the right. */
 .footer-links {
-  display: grid;
-  justify-items: center;
-  margin-top: 0.5rem;
-}
-.footer-links a {
-  padding: 0.4rem 0.6rem;
-  border-radius: 10px;
+  justify-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: clamp(1.25rem, 4vw, 3rem);
   color: var(--cream);
   font-weight: 700;
+}
+.footer-links a {
+  padding: 0.4rem 0;
+  border-radius: 10px;
+  color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 0.1em;
   text-underline-offset: 0.25em;
@@ -1858,6 +1864,10 @@ html:has(.full[open]) {
 }
 .footer-links a:hover {
   color: var(--butter);
+}
+/* "Add photos" is for family, who know where it is: plain until pointed at. */
+.footer-links > a:not(:hover, :focus-visible) {
+  text-decoration-line: none;
 }
 .footer a:focus-visible {
   outline-color: var(--butter);
