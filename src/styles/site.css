@@ -1378,11 +1378,12 @@ body:has(.photos-page) main {
   grid-template-columns: repeat(var(--cols), var(--unit));
   grid-template-rows: repeat(var(--rows), var(--unit));
 }
-/* Gives the photos the whole screen. It sits on the band's top edge, in line with the page. */
+/* Gives the photos the whole screen. It sits on the band's top edge, at the right-hand end
+   of it: the band is as wide as the screen, so that is the edge of the screen. */
 .band-full {
   z-index: 2;
   top: -1.7rem;
-  right: max(1.25rem, calc((100vw - 1180px) / 2));
+  right: max(1.25rem, env(safe-area-inset-right));
 }
 
 /* ---------- Full screen ----------
